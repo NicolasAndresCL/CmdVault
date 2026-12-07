@@ -38,7 +38,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Corregido
 - «Salida en vertical y en formato batch» (MySQL): el comando usaba `-e "…\G"`, que en MySQL 9.x falla
   con `Unknown command '\G'`; ahora usa `-E` y el ejemplo con `\G` lleva `--commands`.
-- «Lanzar builds por REST API» (Jenkins): el usuario de ejemplo pasa de `nicolas` a `<usuario>`.
+- Jenkins (`jenkins-cli-docker-admin.json`): las 11 apariciones de `nicolas` como usuario de ejemplo (`-u`, `-auth`,
+  `JENKINS_USER_ID`, `ssh`) pasan a `<usuario>`, como el resto del seed.
 
 ## [1.2.2] — 28 de octubre de 2026
 

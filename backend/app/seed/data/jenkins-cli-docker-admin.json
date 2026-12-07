@@ -21,11 +21,11 @@
         },
         {
           "description": "Probar la autenticación",
-          "code": "java -jar jenkins-cli.jar -s http://localhost:8080/ -auth nicolas:11a2b3c4d5e6f7 who-am-i"
+          "code": "java -jar jenkins-cli.jar -s http://localhost:8080/ -auth <usuario>:11a2b3c4d5e6f7 who-am-i"
         },
         {
           "description": "Usar variables de entorno en vez de flags",
-          "code": "export JENKINS_URL=http://localhost:8080/\nexport JENKINS_USER_ID=nicolas\nexport JENKINS_API_TOKEN=11a2b3c4d5e6f7\njava -jar jenkins-cli.jar who-am-i"
+          "code": "export JENKINS_URL=http://localhost:8080/\nexport JENKINS_USER_ID=<usuario>\nexport JENKINS_API_TOKEN=11a2b3c4d5e6f7\njava -jar jenkins-cli.jar who-am-i"
         },
         {
           "description": "Ver todos los comandos disponibles",
@@ -523,19 +523,19 @@
       "examples": [
         {
           "description": "Resultado del último build",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/api/json?tree=number,result,duration,timestamp\" | jq"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/api/json?tree=number,result,duration,timestamp\" | jq"
         },
         {
           "description": "Consola en texto plano",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/consoleText\" | tail -50"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/consoleText\" | tail -50"
         },
         {
           "description": "Jobs y su estado (color)",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/api/json?tree=jobs[name,color]\" | jq -r '.jobs[] | \"\\(.name)\\t\\(.color)\"'"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/api/json?tree=jobs[name,color]\" | jq -r '.jobs[] | \"\\(.name)\\t\\(.color)\"'"
         },
         {
           "description": "Builds en cola",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/queue/api/json?tree=items[id,why,task[name]]\" | jq"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/queue/api/json?tree=items[id,why,task[name]]\" | jq"
         }
       ],
       "tags": [
@@ -558,7 +558,7 @@
       "examples": [
         {
           "description": "Obtener crumb y reutilizar la sesión",
-          "code": "CRUMB=$(curl -fsS -c cookies.txt -u nicolas:$JENKINS_PASSWORD \"$JENKINS_URL/crumbIssuer/api/json\" | jq -r '.crumbRequestField + \":\" + .crumb')\ncurl -fsS -b cookies.txt -X POST -u nicolas:$JENKINS_PASSWORD -H \"$CRUMB\" \"$JENKINS_URL/job/api-deploy/build\""
+          "code": "CRUMB=$(curl -fsS -c cookies.txt -u <usuario>:$JENKINS_PASSWORD \"$JENKINS_URL/crumbIssuer/api/json\" | jq -r '.crumbRequestField + \":\" + .crumb')\ncurl -fsS -b cookies.txt -X POST -u <usuario>:$JENKINS_PASSWORD -H \"$CRUMB\" \"$JENKINS_URL/job/api-deploy/build\""
         }
       ],
       "tags": [
@@ -668,15 +668,15 @@
       "examples": [
         {
           "description": "Con la CLI",
-          "code": "java -jar jenkins-cli.jar -s \"$JENKINS_URL\" -auth nicolas:$JENKINS_TOKEN declarative-linter < Jenkinsfile"
+          "code": "java -jar jenkins-cli.jar -s \"$JENKINS_URL\" -auth <usuario>:$JENKINS_TOKEN declarative-linter < Jenkinsfile"
         },
         {
           "description": "Con la REST API",
-          "code": "curl -fsS -X POST -u nicolas:$JENKINS_TOKEN -F \"jenkinsfile=<Jenkinsfile\" \"$JENKINS_URL/pipeline-model-converter/validate\""
+          "code": "curl -fsS -X POST -u <usuario>:$JENKINS_TOKEN -F \"jenkinsfile=<Jenkinsfile\" \"$JENKINS_URL/pipeline-model-converter/validate\""
         },
         {
           "description": "Por SSH (si el servicio SSH de Jenkins está habilitado)",
-          "code": "ssh -p 2222 nicolas@jenkins.ejemplo.cl declarative-linter < Jenkinsfile"
+          "code": "ssh -p 2222 <usuario>@jenkins.ejemplo.cl declarative-linter < Jenkinsfile"
         }
       ],
       "tags": [
