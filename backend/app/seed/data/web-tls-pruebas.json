@@ -816,6 +816,61 @@
         "DevOps"
       ],
       "notes": "En el VPS con AlmaLinux + Traefik, revisa también los contenedores: docker ps y docker logs traefik. Un 404 'page not found' de Traefik significa que no hay router que coincida con el Host."
+    },
+    {
+      "title": "Ver qué módulos JS declara el import map de una página",
+      "command": "curl -s http://127.0.0.1:8080/panel | grep -o '\"nicegui-echart\": *\"[^\"]*\"'",
+      "section": "Pruebas HTTP y diagnóstico",
+      "topic": "Depurar módulos ES en el navegador",
+      "description": "Descarga el HTML y extrae la entrada de un módulo del `<script type=\"importmap\">`. Si falta, el navegador no puede resolver `import \"nicegui-echart\"` y el componente no se monta.",
+      "examples": [
+        {
+          "description": "Ver el import map completo",
+          "code": "curl -s http://127.0.0.1:8080/panel | sed -n '/<script type=\"importmap\"/,/<\\/script>/p'"
+        },
+        {
+          "description": "Comprobar que el módulo se sirve",
+          "code": "curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8080/_nicegui/<ruta-del-modulo>.js"
+        }
+      ],
+      "tags": [
+        "curl",
+        "esm",
+        "grep",
+        "importmap",
+        "nicegui"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "Fullstack"
+      ],
+      "notes": "En NiceGUI los elementos se importan de forma perezosa: un módulo ESM solo entra al import map de las páginas servidas después de que su clase se importó en el servidor."
+    },
+    {
+      "title": "Pasarle usuario y clave a curl por stdin (sin `-u`)",
+      "command": "printf 'user = \"%s\"\\n' \"usuario:$CLAVE\" | curl -s -o /dev/null -w '%{http_code}' -K - https://sitio.example/",
+      "section": "Pruebas HTTP y diagnóstico",
+      "topic": "curl",
+      "description": "Envía credenciales de basic auth leyendo la configuración de curl desde la entrada estándar, para que la clave no aparezca en la línea de comandos (visible en `ps` y en el historial) ni la detecten los escáneres de secretos como literal.",
+      "examples": [
+        {
+          "description": "Con la clave correcta",
+          "code": "200`; con una errónea o sin `-K -` → `401"
+        }
+      ],
+      "tags": [
+        "basic-auth",
+        "config",
+        "curl",
+        "secretos",
+        "stdin"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`-K` (`--config`) lee opciones de un archivo; `-` significa stdin. Cada línea es una opción larga sin los guiones (`user = \"...\"` equivale a `--user`). `-w '%{http_code}'` imprime solo el código HTTP y `-o /dev/null` descarta el cuerpo."
     }
   ]
 }

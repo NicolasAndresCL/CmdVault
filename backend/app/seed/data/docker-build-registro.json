@@ -676,6 +676,61 @@
         "Cloud"
       ],
       "notes": "si el tag es multi-arquitectura, la primera respuesta es un *index*: hay que tomar el `digest` de `amd64` y pedir `manifests/<digest>`. Después se suman los `layers[].size`. El nombre del repo va **en minúsculas**. Si el token sale vacío, la imagen es privada y el VPS necesitará `docker login ghcr.io`. Resultado: api 219,8 MiB (11 capas) y ui 127,3 MiB (8 capas). En disco, descomprimidas, ocupan ~2–3× eso."
+    },
+    {
+      "title": "Descargar y verificar SHA-512 de un release de Apache en un `RUN`",
+      "command": "curl -fsSL -o app.zip \"$URL\" && echo \"$(curl -fsSL \"$URL.sha512\" | awk '{print $1}')  app.zip\" | sha512sum -c -",
+      "section": "Build y registro",
+      "topic": "Builds reproducibles",
+      "description": "`dlcdn.apache.org` solo publica la versión vigente; `archive.apache.org/dist/` las guarda todas. El `.sha512` de Apache trae el hash al inicio: se arma la línea `<hash>  <archivo>` que espera `sha512sum -c -` (el `-` lee de stdin). Si no coincide, el build falla en vez de dejar un binario corrupto.",
+      "examples": [
+        {
+          "description": "En un Dockerfile, con la URL como argumento",
+          "code": "ARG URL=https://archive.apache.org/dist/<ruta>/<archivo>.zip\nRUN curl -fsSL -o app.zip \"$URL\" \\\n && echo \"$(curl -fsSL \"$URL.sha512\" | awk '{print $1}')  app.zip\" | sha512sum -c -"
+        },
+        {
+          "description": "Verificar un archivo ya descargado contra un hash conocido",
+          "code": "echo \"<hash>  app.zip\" | sha512sum -c -"
+        }
+      ],
+      "tags": [
+        "apache",
+        "archive",
+        "checksum",
+        "curl",
+        "dockerfile",
+        "sha512sum"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Que Dependabot proponga solo parches de una imagen Docker",
+      "command": "ignore:\n      - dependency-name: mysql\n        update-types: [version-update:semver-major, version-update:semver-minor]",
+      "section": "Build y registro",
+      "topic": "Dependabot",
+      "description": "En `.github/dependabot.yml`, ignora los saltos mayores y menores de una dependencia. Así solo llegan parches dentro de la rama fijada (por ejemplo, la LTS).",
+      "examples": [
+        {
+          "description": "Cerrar el PR del salto que ya se abrió, dejando el porqué",
+          "code": "gh pr close 1 --comment \"26.7.0 es Innovation, no LTS; solo parches de 8.4\""
+        }
+      ],
+      "tags": [
+        "dependabot",
+        "docker",
+        "ignore",
+        "lts",
+        "semver",
+        "versiones"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Va dentro de la entrada `updates:` del ecosistema (`docker-compose`, `pip`, `github-actions`…). Dependabot entiende un cierre manual como «no quiero esta versión» y borra su rama. Desde 26.7, MySQL numera por calendario (YY.M) y alterna versiones Innovation y LTS."
     }
   ]
 }

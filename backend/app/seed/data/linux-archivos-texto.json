@@ -1398,6 +1398,93 @@
         "Software"
       ],
       "notes": "Se usa `index(...) == 1` (texto literal) y no una regex `$0 ~ \"## \\[\" v`, porque en una regex los puntos de `1.2.0` calzan con cualquier carácter. Las líneas de enlaces del final (`[1.0.0]: https://…`) no empiezan con `## [`, así que entran en las notas de la última sección, pero no se ven porque son definiciones de enlace de Markdown."
+    },
+    {
+      "title": "Listar archivos con su fecha de modificación, ordenados",
+      "command": "find . -name '*.ipynb' -not -path '*checkpoints*' -printf '%TY-%Tm-%Td  %p\\n' | sort",
+      "section": "Común",
+      "topic": "Búsqueda de archivos",
+      "description": "Imprime la fecha de última modificación y la ruta de cada archivo que calce con el patrón, excluyendo carpetas que no interesan, y lo ordena cronológicamente. Útil para auditar qué se tocó y cuándo.",
+      "examples": [
+        {
+          "description": "Contar archivos por día",
+          "code": "find . -name '*.ipynb' -printf '%TY-%Tm-%Td\\n' | sort | uniq -c"
+        },
+        {
+          "description": "Solo lo modificado entre dos fechas",
+          "code": "find . -name '*.ipynb' -newermt 2026-08-10 ! -newermt 2026-11-01"
+        }
+      ],
+      "tags": [
+        "auditoria",
+        "bash",
+        "fechas",
+        "find",
+        "printf"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`-printf` es de GNU find (Linux, Git Bash); en macOS no existe. `%T` toma el mtime: si los archivos se copiaron o movieron con otra herramienta, la fecha puede ser la de la copia (pasó con los días 12–18 del curso, que quedaron todos con fecha del 22-nov)."
+    },
+    {
+      "title": "Extraer el texto de un PDF desde la terminal",
+      "command": "pdftotext -l 1 \"<archivo>.pdf\" - | tr -s '\n' ' '",
+      "section": "Común",
+      "topic": "Búsqueda de archivos",
+      "description": "Convierte el texto de un PDF a texto plano y lo manda a la salida estándar (el `-` final) para filtrarlo con `grep`, `head` o `tr`, sin abrir un visor.",
+      "examples": [
+        {
+          "description": "Solo la primera página, buscando una palabra",
+          "code": "pdftotext -l 1 \"<archivo>.pdf\" - | grep -i curso"
+        },
+        {
+          "description": "Conservando el diseño en columnas",
+          "code": "pdftotext -layout \"<archivo>.pdf\" salida.txt"
+        }
+      ],
+      "tags": [
+        "certificados",
+        "pdf",
+        "pdftotext",
+        "poppler",
+        "texto"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "viene con Poppler (en Git for Windows ya está en `/mingw64/bin`). `-l N` = última página a leer; `-f N` = primera. `strings` no sirve con PDF: el texto va comprimido. Si el PDF es una imagen escaneada no devuelve nada: hace falta OCR."
+    },
+    {
+      "title": "Comprobar que un archivo regenerado quedó idéntico",
+      "command": "md5sum src/app/*.java src/app/*.form > /tmp/antes.txt   # antes\nmd5sum -c /tmp/antes.txt                                 # después: OK / FAILED por archivo",
+      "section": "Común",
+      "topic": "Integridad de archivos",
+      "description": "Guarda los hashes antes de un cambio y después verifica que los archivos no cambiaron (o detecta cuáles sí).",
+      "examples": [
+        {
+          "description": "Solo contar los que siguen iguales",
+          "code": "md5sum -c /tmp/antes.txt | grep -c OK"
+        },
+        {
+          "description": "Solo mostrar los que cambiaron",
+          "code": "md5sum -c --quiet /tmp/antes.txt"
+        }
+      ],
+      "tags": [
+        "checksum",
+        "md5sum",
+        "verificación"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Las rutas quedan guardadas tal como se escribieron: `md5sum -c` hay que correrlo desde el mismo directorio. Sirvió para comprobar que NetBeans no reescribe los `.form` al abrirlos en Design."
     }
   ]
 }

@@ -664,6 +664,30 @@
         "DevOps"
       ],
       "notes": "Códigos frecuentes: 137 = SIGKILL (a menudo OOM), 143 = SIGTERM, 126 = no ejecutable, 127 = comando no encontrado."
+    },
+    {
+      "title": "Esperar a que el daemon de Docker responda",
+      "command": "for i in $(seq 1 90); do docker info >/dev/null 2>&1 && { echo \"docker listo\"; exit 0; }; sleep 2; done; echo \"docker no arrancó\"; exit 1",
+      "section": "Sistema y diagnóstico",
+      "topic": "Disponibilidad del daemon",
+      "description": "Repite `docker info` cada 2 s hasta que el daemon responde (máximo 3 minutos), para encadenar un `compose up` justo después de arrancar Docker Desktop.",
+      "examples": [
+        {
+          "description": "Arrancar Docker Desktop (PowerShell) y luego esperar",
+          "code": "Start-Process \"C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe\""
+        }
+      ],
+      "tags": [
+        "bash",
+        "docker",
+        "docker-desktop",
+        "espera"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "El error típico con Docker Desktop apagado en Windows es `open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified`. `docker info` falla mientras el motor no está listo, aunque el ícono ya aparezca."
     }
   ]
 }

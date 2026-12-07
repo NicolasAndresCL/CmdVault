@@ -1003,6 +1003,36 @@
         "SRE"
       ],
       "notes": "`down` **sin `-v`**: el volumen sobrevive y `up -d --wait` lo devuelve tal cual; una red `external` (la de Traefik) solo se desconecta, no se borra. Desde fuera, el host retirado da **404** (Traefik ya no tiene router) y los vecinos su código de siempre. Antes de `image rm`, cruzar qué stack usa cada imagen: `postgres:16-alpine` era solo de lab-algebra, pero `postgres:15` es de n8n. Docker se niega a borrar un volumen o una imagen en uso: no forzar con `-f`. Salir de la carpeta (`cd ~`) antes de `rm -rf` sobre ella. Liberó ~1,5 GB de imágenes y 704 MiB de `mem_limit`."
+    },
+    {
+      "title": "Probar reglas de alerta de Prometheus con promtool (sin instalar nada)",
+      "command": "docker run --rm -v \"$PWD/deploy/prometheus:/reglas:ro\" -w /reglas --entrypoint promtool prom/prometheus:v3.16.0 test rules alertas_test.yml",
+      "section": "Monitoreo y logs",
+      "topic": "promtool",
+      "description": "Corre los tests unitarios de reglas de alerta: series sintéticas en el tiempo y qué alertas deben (o no) estar disparando en cada instante. `--entrypoint promtool` reemplaza el arranque del servidor por la herramienta.",
+      "examples": [
+        {
+          "description": "Solo validar sintaxis y expresiones",
+          "code": "... promtool check rules alertas.yml"
+        },
+        {
+          "description": "En Git Bash (evitar que reescriba las rutas)",
+          "code": "MSYS_NO_PATHCONV=1 docker run --rm -v \"$(pwd -W)/deploy/prometheus:/reglas:ro\" -w /reglas --entrypoint promtool prom/prometheus:v3.16.0 test rules alertas_test.yml"
+        }
+      ],
+      "tags": [
+        "alertas",
+        "docker",
+        "prometheus",
+        "promtool",
+        "testing"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "en los tests, series cada 1 m (`interval: 1m`): con muestras más espaciadas el lookback de 5 m las pierde. `exp_annotations` se comparan exactas. Incluir siempre un caso donde la alerta NO debe disparar."
     }
   ]
 }

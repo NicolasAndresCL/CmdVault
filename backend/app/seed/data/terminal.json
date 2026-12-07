@@ -1434,6 +1434,206 @@
         "DevOps"
       ],
       "notes": "`--window-size` debe ser el tamaño del contenido (el viewBox del SVG), porque si no la captura sale recortada. Conviene envolver el SVG en un HTML con `<img>` de tamaño fijo y `margin:0`. La ruta de `--screenshot` va en formato Windows. Chrome acepta los mismos parámetros."
+    },
+    {
+      "title": "Bajar solo los subtítulos automáticos de un video de YouTube",
+      "command": "python -m yt_dlp --write-auto-subs --sub-langs es --sub-format vtt --skip-download -o \"clase.%(ext)s\" \"https://www.youtube.com/watch?v=ID\"",
+      "section": "Productividad",
+      "topic": "Subtítulos sin descargar el video",
+      "description": "Descarga los subtítulos generados automáticamente en español, sin bajar el video, para tener la transcripción de una clase en segundos en vez de transcribir el audio.",
+      "examples": [
+        {
+          "description": "Ver qué idiomas hay antes de bajar",
+          "code": "python -m yt_dlp --list-subs --skip-download URL"
+        },
+        {
+          "description": "Título y duración sin descargar",
+          "code": "python -m yt_dlp --skip-download --print \"%(title)s | %(duration_string)s\" URL"
+        }
+      ],
+      "tags": [
+        "subtitulos",
+        "transcripcion",
+        "vtt",
+        "youtube",
+        "yt-dlp"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`--write-auto-subs` son los automáticos (`--write-subs` los subidos por el autor). El VTT automático repite cada frase dos o tres veces por el efecto karaoke: hay que deduplicar líneas antes de leerlo. Instalar con `python -m pip install --user yt-dlp`."
+    },
+    {
+      "title": "Descargar solo un tramo de un video con yt-dlp",
+      "command": "python -m yt_dlp -f \"bv*[height<=720][ext=mp4]/b[height<=720]\" --download-sections \"*14:30-15:40\" -o \"seg-%(section_start)s.%(ext)s\" \"https://www.youtube.com/watch?v=ID\"",
+      "section": "Productividad",
+      "topic": "Descargas parciales",
+      "description": "Baja únicamente los minutos indicados (en 720p como máximo) en vez del video completo; se puede repetir la opción para varios tramos.",
+      "examples": [
+        {
+          "description": "Sacar un fotograma cada 15 s del tramo",
+          "code": "ffmpeg -i seg-870.mp4 -vf fps=1/15 frames/f-%02d.png"
+        },
+        {
+          "description": "Varios tramos de una vez",
+          "code": "python -m yt_dlp --download-sections \"*29:30-31:20\" --download-sections \"*39:30-40:45\" -o \"seg-%(section_start)s.%(ext)s\" \"https://www.youtube.com/watch?v=ID\""
+        }
+      ],
+      "tags": [
+        "ffmpeg",
+        "fotogramas",
+        "recorte",
+        "youtube",
+        "yt-dlp"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "el `*` indica que es un rango de tiempo (sin él se interpreta como nombre de capítulo). Necesita `ffmpeg` en el PATH, que es quien recorta. `%(section_start)s` pone el segundo de inicio en el nombre para no pisar archivos."
+    },
+    {
+      "title": "Borrar con una variable sin riesgo de apuntar a la raíz",
+      "command": "rm -v \"${V:?}\"/*_Planificacion.*",
+      "section": "Scripting robusto",
+      "topic": "Expansión de parámetros",
+      "description": "Hace que el shell aborte con error si la variable está vacía o sin definir, en vez de ejecutar `rm` sobre `/` o `/*`.",
+      "examples": [
+        {
+          "description": "Mensaje propio al fallar",
+          "code": "rm -rf \"${DESTINO:?falta definir DESTINO}\"/build"
+        }
+      ],
+      "tags": [
+        "bash",
+        "parameter-expansion",
+        "rm",
+        "seguridad",
+        "variables"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`${V:?}` expande al valor de `V`; si está vacía o sin definir, imprime un error y detiene el comando. Sin eso, `rm -rf \"$V\"/*` con `V` vacía se convierte en `rm -rf /*`. Claude Code bloquea el `rm` con variable desnuda por esta razón y acepta la forma `${V:?}` o una ruta literal."
+    },
+    {
+      "title": "Trabajar desde WSL en un repo que vive en el disco de Windows",
+      "command": "cd /mnt/c/dev/<proyecto>",
+      "section": "Productividad",
+      "topic": "WSL",
+      "description": "Las unidades de Windows aparecen dentro de WSL montadas en `/mnt/<letra>`. `C:\\dev\\proyecto` se convierte en `/mnt/c/dev/proyecto`, en minúsculas y con `/`.",
+      "examples": [
+        {
+          "description": "Convertir una ruta de Windows a WSL sin escribirla a mano",
+          "code": "wslpath 'C:\\dev\\<proyecto>'"
+        },
+        {
+          "description": "Que git desde WSL no vea todos los archivos «modificados» por los permisos de NTFS",
+          "code": "git config core.filemode false"
+        }
+      ],
+      "tags": [
+        "filemode",
+        "git",
+        "mnt",
+        "rutas",
+        "windows",
+        "wsl"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Si el repo se creó con git de Windows, ya trae `core.filemode=false`. Si no, git en WSL ve cada archivo como `100755` y `git status` los marca todos como cambiados. El acceso a `/mnt/c` es más lento que al disco propio de WSL (`~`)."
+    },
+    {
+      "title": "Ver formato y duración de un video en una línea (ffprobe)",
+      "command": "ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of compact=p=0:nk=1 clip.mp4",
+      "section": "Productividad",
+      "topic": "Inspección de medios",
+      "description": "Imprime códec, resolución y fps del video, frecuencia y canales del audio, y la duración del archivo, sin el volcado verboso habitual.",
+      "examples": [
+        {
+          "description": "Solo la duración en segundos",
+          "code": "ffprobe -v error -show_entries format=duration -of csv=p=0 clip.mp4"
+        },
+        {
+          "description": "En JSON para un script",
+          "code": "ffprobe -v error -show_streams -show_format -of json clip.mp4"
+        }
+      ],
+      "tags": [
+        "codec",
+        "duracion",
+        "ffmpeg",
+        "ffprobe",
+        "fps",
+        "video"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`-v error` silencia el encabezado. `-show_entries` elige campos de la sección `format` y de cada `stream`. `-of compact=p=0:nk=1` quita el nombre de la sección (`p=0`) y de cada clave (`nk=1`): queda `h264|1920|1080|60/1`. `r_frame_rate` sale como fracción."
+    },
+    {
+      "title": "Extraer un fotograma de un video a imagen (ffmpeg)",
+      "command": "ffmpeg -v error -y -ss 2 -i clip.mp4 -frames:v 1 -vf scale=640:-1 fotograma.jpg",
+      "section": "Productividad",
+      "topic": "Edición de video",
+      "description": "Guarda como JPG el fotograma del segundo indicado, reducido a 640 px de ancho, para revisar un video sin abrirlo.",
+      "examples": [
+        {
+          "description": "Dos fotogramas lado a lado",
+          "code": "ffmpeg -i a.jpg -i b.jpg -filter_complex hstack par.jpg"
+        },
+        {
+          "description": "Una miniatura cada 10 s",
+          "code": "ffmpeg -i clip.mp4 -vf fps=1/10,scale=320:-1 mini_%03d.jpg"
+        }
+      ],
+      "tags": [
+        "captura",
+        "ffmpeg",
+        "frame",
+        "miniatura",
+        "scale"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`-ss` antes de `-i` busca rápido en el archivo de entrada. `-frames:v 1` corta tras un fotograma. `scale=640:-1` calcula el alto para conservar la proporción. `-y` sobrescribe sin preguntar."
+    },
+    {
+      "title": "Revisar la sintaxis de un script de bash sin ejecutarlo",
+      "command": "bash -n scripts/humo.sh",
+      "section": "Scripting robusto",
+      "topic": "Depuración de scripts",
+      "description": "Lee el script entero y reporta errores de sintaxis (comillas o `fi` sin cerrar) sin ejecutar ninguna línea.",
+      "examples": [
+        {
+          "description": "Revisar todos los scripts",
+          "code": "for f in scripts/*.sh; do bash -n \"$f\" && echo \"OK $f\"; done"
+        },
+        {
+          "description": "Ver además cada línea que se ejecuta (este sí lo corre)",
+          "code": "bash -x script.sh"
+        }
+      ],
+      "tags": [
+        "-n",
+        "bash",
+        "scripts",
+        "sintaxis"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Sin salida y con código 0 = sintaxis correcta. No detecta errores de lógica ni comandos inexistentes. Un `.sh` con finales CRLF puede pasar `-n` y fallar igual con «bad interpreter»: comprobar con `file`."
     }
   ]
 }

@@ -735,6 +735,68 @@
         "Software"
       ],
       "notes": "En PowerShell no existe el operador `<`, así que `docker exec -i ... < script.sql` no funciona. Tampoco funciona `-e \"source /tmp/script.sql\"` dentro de comillas simples: PowerShell 5.1 elimina las comillas dobles internas al pasar argumentos a un programa externo, y MySQL recibe solo `source` (ERROR 1064 near 'source'). Si hacen falta comillas dobles, se escriben como `\\\"`. Pasar el archivo con `Get-Content | docker exec -i` también es arriesgado, porque PS 5.1 puede recodificar los acentos."
+    },
+    {
+      "title": "Diagnosticar por qué un driver JDBC viejo revienta con MariaDB nueva",
+      "command": "docker exec app-mysql mariadb -uroot -N -e \"SELECT COUNT(*) FROM information_schema.COLLATIONS WHERE ID IS NULL\"",
+      "section": "Docker y producción",
+      "topic": "Compatibilidad cliente/servidor",
+      "description": "Cuenta las colaciones sin `Id`. Desde MariaDB 10.10 hay colaciones `uca1400` con `Id` NULL, y los Connector/J 5.1 antiguos las meten en un `TreeMap` y fallan con `NullPointerException`. Si el resultado es > 0, el driver viejo no conectará: usar MariaDB ≤ 10.6 o un driver nuevo.",
+      "examples": [
+        {
+          "description": "Comparar con un servidor 10.6 (devuelve 0)",
+          "code": "docker run --rm -d --name m106 -e MARIADB_ROOT_PASSWORD=x mariadb:10.6 && sleep 15 && docker exec m106 mariadb -uroot -px -N -e \"SELECT COUNT(*) FROM information_schema.COLLATIONS WHERE ID IS NULL\"; docker rm -f m106"
+        },
+        {
+          "description": "Ver la versión del servidor",
+          "code": "docker exec app-mysql mariadb -uroot -N -e \"SELECT VERSION()\""
+        }
+      ],
+      "tags": [
+        "colaciones",
+        "diagnostico",
+        "docker-exec",
+        "jdbc",
+        "mariadb",
+        "mysql"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "Software",
+        "SRE"
+      ],
+      "notes": "`-N` quita la fila de encabezados. En MariaDB 10.11 devolvió 184; en 10.6, 0."
+    },
+    {
+      "title": "Comprobar que la consola de MySQL en Docker guarda la ñ en UTF-8",
+      "command": "docker compose exec -T mysql mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" -N -e \"SELECT HEX(CONVERT('ñ' USING utf8mb4));\"",
+      "section": "Docker y producción",
+      "topic": "Charset",
+      "description": "Muestra en hexadecimal cómo llega la ñ al servidor a través del cliente `mysql` del contenedor. `C3B1` = UTF-8 correcto; `C383C2B1` = cliente en latin1 (imagen oficial sin `LANG=C.UTF-8`).",
+      "examples": [
+        {
+          "description": "Forzar el fallo para comprobar que la prueba discrimina (debe salir C383C2B1)",
+          "code": "docker compose exec -T -e LANG= mysql mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" -N -e \"SELECT HEX(CONVERT('ñ' USING utf8mb4));\""
+        },
+        {
+          "description": "Mirar lo realmente guardado en una columna",
+          "code": "SELECT HEX(texto) FROM practica.saludos;"
+        }
+      ],
+      "tags": [
+        "charset",
+        "docker",
+        "hex",
+        "locale",
+        "mysql",
+        "utf8mb4"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`HEX('ñ')` a secas NO sirve: devuelve los bytes en el charset de la conexión y con el cliente en latin1 también da `C3B1`. El arreglo es `LANG: C.UTF-8` en el `environment:` del servicio."
     }
   ]
 }

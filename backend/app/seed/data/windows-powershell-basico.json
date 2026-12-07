@@ -1061,6 +1061,89 @@
         "Software"
       ],
       "notes": "el error parece de `gh` (`unknown command`), pero es PowerShell partiendo el argumento. PowerShell 7.3+ lo corrige (`$PSNativeCommandArgumentPassing = 'Standard'`). Otra salida: `--template` de Go con comillas simples."
+    },
+    {
+      "title": "PowerShell: partir un texto en una línea marcador con `-split` y regex multilínea",
+      "command": "gh pr create --title \"...\" --body ((Get-Content $F -Raw -Encoding UTF8) -split '(?m)^<!-- cuerpo -->\\s*$')[-1]",
+      "section": "PowerShell",
+      "topic": "Manipular texto",
+      "description": "`-split` usa regex; `(?m)` hace que `^`/`$` sean inicio/fin de línea, así corta solo donde el marcador está solo en su línea (no si aparece citado en el texto). `[-1]` = último trozo. Ojo: `.Split(\"texto\")` en PowerShell 5.1 corta por CADA carácter del texto.",
+      "examples": [
+        {
+          "description": "Lo que va antes del marcador",
+          "code": "((Get-Content $F -Raw) -split '(?m)^<!-- cuerpo -->\\s*$')[0]"
+        },
+        {
+          "description": "Tomar el texto de un archivo después de una línea marcador (PowerShell)",
+          "code": "((Get-Content $F -Raw -Encoding utf8) -split '<!-- cuerpo -->')[1].Trim()"
+        }
+      ],
+      "tags": [
+        "gh",
+        "powershell",
+        "pull-request",
+        "regex",
+        "split"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`-Raw` devuelve un solo string (sin `-Raw` serían líneas sueltas y `-split` actuaría línea por línea). `-split` usa regex: escapar caracteres especiales del marcador. `-Encoding utf8` es necesario en PowerShell 5.1 para las tildes."
+    },
+    {
+      "title": "Arrancar una app Python local con variables de entorno solo para la ventana (PowerShell)",
+      "command": "$env:DATABASE_URL = \"sqlite:///./app.db\"; $env:PORT = \"8095\"; .\\env\\Scripts\\python.exe -m app.main",
+      "section": "PowerShell",
+      "topic": "Variables de entorno",
+      "description": "Define variables de entorno que solo viven en la ventana de PowerShell actual y arranca la aplicación con el Python del entorno virtual del proyecto.",
+      "examples": [
+        {
+          "description": "Ver el valor definido",
+          "code": "$env:PORT"
+        },
+        {
+          "description": "Quitar una variable de la sesión",
+          "code": "Remove-Item Env:\\PORT"
+        }
+      ],
+      "tags": [
+        "env",
+        "powershell",
+        "sesion",
+        "variable-de-entorno",
+        "venv"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`$env:NOMBRE = \"valor\"` no persiste al cerrar la ventana (a diferencia de `setx`). Llamar al `python.exe` del venv por su ruta evita que `python` resuelva a otro entorno que también tenga las librerías. En Bash es `DATABASE_URL=... python -m app.main` (variable solo para ese comando)."
+    },
+    {
+      "title": "Leer las cabeceras de una descarga desde PowerShell",
+      "command": "$r = Invoke-WebRequest http://127.0.0.1:8000/documentos/<id>/cv.pdf -UseBasicParsing; $r.Headers['Content-Type']; $r.Headers['Content-Disposition']",
+      "section": "PowerShell",
+      "topic": "Invoke-WebRequest",
+      "description": "Pide un recurso y muestra el tipo de contenido y el nombre con que el navegador lo guardaría, sin abrir el archivo.",
+      "examples": [
+        {
+          "description": "Esperado",
+          "code": "application/pdf` y `attachment; filename=\"CV_Empresa_2026-12-01.pdf\""
+        }
+      ],
+      "tags": [
+        "content-disposition",
+        "headers",
+        "invoke-webrequest",
+        "pdf",
+        "powershell"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`-UseBasicParsing` evita que PowerShell 5.1 intente parsear el HTML con el motor de Internet Explorer. `attachment` hace que el navegador descargue en vez de mostrar."
     }
   ]
 }

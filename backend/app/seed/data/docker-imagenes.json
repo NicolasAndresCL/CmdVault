@@ -375,6 +375,18 @@
         {
           "description": "Unir imágenes de dos arquitecturas en un índice",
           "code": "docker buildx imagetools create -t ghcr.io/nicocano/app:1.0 ghcr.io/nicocano/app:1.0-amd64 ghcr.io/nicocano/app:1.0-arm64"
+        },
+        {
+          "description": "Etiquetar una imagen ya subida por digest (publicar exactamente la verificada)",
+          "code": "docker buildx imagetools create -t ghcr.io/OWNER/app:1.2.3 ghcr.io/OWNER/app@sha256:<digest>"
+        },
+        {
+          "description": "Comprobar antes que la versión no exista (etiquetas inmutables)",
+          "code": "docker buildx imagetools inspect ghcr.io/OWNER/app:1.2.3 >/dev/null 2>&1 && echo \"ya existe\""
+        },
+        {
+          "description": "Subir sin etiqueta (en build-push-action)",
+          "code": "outputs: type=image,name=ghcr.io/OWNER/app,push-by-digest=true,push=true"
         }
       ],
       "tags": [
@@ -386,7 +398,8 @@
       "roadmap": [
         "DevOps",
         "Cloud"
-      ]
+      ],
+      "notes": "el flujo seguro es: build subido por digest (nadie puede desplegarlo por nombre) → `docker pull app@sha256:…` → verificar → `imagetools create -t`. Reconstruir con `push: true` después de probar puede producir otra imagen si la caché falla."
     },
     {
       "title": "Resumen de vulnerabilidades con Docker Scout",
@@ -561,6 +574,64 @@
       "roadmap": [
         "IA"
       ]
+    },
+    {
+      "title": "Listar los tags reales de una imagen en Docker Hub",
+      "command": "(Invoke-RestMethod \"https://hub.docker.com/v2/repositories/library/mysql/tags?page_size=100&name=8.4.\").results.name | Sort-Object -Unique",
+      "section": "Imágenes",
+      "topic": "Docker Hub",
+      "description": "Consulta la API v2 de Docker Hub para ver qué versiones de una imagen existen antes de fijar una en el compose, en vez de adivinar.",
+      "examples": [
+        {
+          "description": "Lo mismo desde bash",
+          "code": "curl -s 'https://hub.docker.com/v2/repositories/library/mysql/tags?page_size=100&name=8.4.' | jq -r '.results[].name' | sort -V"
+        },
+        {
+          "description": "Confirmar que un tag existe sin descargarlo",
+          "code": "docker manifest inspect mysql:8.4.13"
+        }
+      ],
+      "tags": [
+        "api",
+        "docker-hub",
+        "powershell",
+        "tags",
+        "versiones"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`name=` filtra por subcadena. Las imágenes oficiales van bajo `library/`. `Sort-Object` ordena como texto (8.4.10 antes que 8.4.2); en bash, `sort -V` ordena como versión."
+    },
+    {
+      "title": "Mirar qué archivos trae una imagen sin arrancar la app",
+      "command": "docker run --rm --entrypoint ls miapp:prueba perfil/",
+      "section": "Imágenes",
+      "topic": "docker run --entrypoint",
+      "description": "Reemplaza el comando de arranque de la imagen por `ls` para listar una carpeta de su contenido y salir. Así se revisa qué se copió dentro (datos personales, `.env`) sin levantar el servicio.",
+      "examples": [
+        {
+          "description": "Ver la versión empaquetada",
+          "code": "docker run --rm --entrypoint python miapp:prueba -c \"import miapp; print(miapp.__version__)\""
+        },
+        {
+          "description": "Con qué usuario corre (0 = root)",
+          "code": "docker run --rm --entrypoint id miapp:prueba -u"
+        }
+      ],
+      "tags": [
+        "docker",
+        "entrypoint",
+        "imagen",
+        "secretos",
+        "verificacion"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`--entrypoint` pisa el `ENTRYPOINT` del Dockerfile; lo que va después del nombre de la imagen son sus argumentos. `--rm` borra el contenedor al terminar. Construir la imagen donde están los archivos privados: en un clon limpio nunca aparecerían. En una imagen limpia `perfil/` solo debe traer los `*.example.yaml`: si aparece un archivo real, se coló por el `.dockerignore`."
     }
   ]
 }

@@ -102,6 +102,14 @@
         {
           "description": "Verificar dependencias rotas",
           "code": "python -m pip check"
+        },
+        {
+          "description": "PowerShell 5.1: forzar UTF-8 (con > escribe UTF-16 LE)",
+          "code": "pip freeze | Out-File -Encoding utf8 requirements.txt"
+        },
+        {
+          "description": "Comprobar la codificación desde Git Bash",
+          "code": "file requirements.txt"
         }
       ],
       "tags": [
@@ -113,7 +121,8 @@
       "roadmap": [
         "Software",
         "Fullstack"
-      ]
+      ],
+      "notes": "síntoma real: `grep '^pandas' requirements.txt` no devolvía nada aunque el paquete estaba; `file` decía «UTF-16, little-endian». En PowerShell 7 `>` ya escribe UTF-8 sin BOM; el problema es de la 5.1."
     },
     {
       "title": "Fijar dependencias con pip-tools",
@@ -740,6 +749,10 @@
         {
           "description": "Verificar que un paquete importa",
           "code": "python -c \"import django; print(django.get_version())\""
+        },
+        {
+          "description": "Token para una API (32 bytes, ~43 caracteres, apto para URL)",
+          "code": "python -c \"import secrets; print(secrets.token_urlsafe(32))\""
         }
       ],
       "tags": [
@@ -750,7 +763,8 @@
       "roadmap": [
         "Software",
         "DevOps"
-      ]
+      ],
+      "notes": "`token_urlsafe(32)` usa 32 bytes aleatorios y da ~43 caracteres. Comparar tokens con `==` filtra por tiempo cuántos caracteres coinciden; `compare_digest` tarda lo mismo siempre."
     },
     {
       "title": "Configurar logging",
@@ -1026,6 +1040,291 @@
         "DevOps"
       ],
       "notes": "`-I` (modo aislado) evita que Python importe módulos del directorio actual, útil cuando el zip viene de otra persona. Funciona en Windows sin instalar `unzip`."
+    },
+    {
+      "title": "Ejecutar un cuaderno Jupyter completo desde la terminal",
+      "command": "jupyter execute \"<ruta>\\<cuaderno>.ipynb\"",
+      "section": "Python",
+      "topic": "Jupyter y ciencia de datos",
+      "description": "Ejecuta todas las celdas de un `.ipynb` en orden con un kernel nuevo, como «Reiniciar y ejecutar todo». Si una celda lanza una excepción, se detiene y la muestra: sirve para comprobar que un cuaderno no depende de celdas corridas a mano en otro orden.",
+      "examples": [
+        {
+          "description": "Guardar las salidas dentro del mismo archivo",
+          "code": "jupyter execute --inplace \"<cuaderno>.ipynb\""
+        },
+        {
+          "description": "Equivalente con nbconvert, dejando una copia ejecutada aparte",
+          "code": "jupyter nbconvert --to notebook --execute \"<cuaderno>.ipynb\" --output ejecutado.ipynb"
+        }
+      ],
+      "tags": [
+        "data-science",
+        "ipynb",
+        "jupyter",
+        "machine-learning",
+        "notebook"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "IA",
+        "Software"
+      ],
+      "notes": "sin `--inplace` no modifica el archivo, solo informa. Necesita el venv activado (o la ruta completa a `env\\Scripts\\jupyter.exe`). Las rutas con espacios, tildes o `+` (p. ej. `Día+15`) van siempre entre comillas."
+    },
+    {
+      "title": "Abrir JupyterLab desde el venv del proyecto",
+      "command": ".\\env\\Scripts\\Activate.ps1; jupyter lab",
+      "section": "Python",
+      "topic": "Jupyter y ciencia de datos",
+      "description": "Activa el entorno virtual del proyecto y levanta JupyterLab en el navegador, usando las librerías instaladas en ese venv (pandas, NumPy, scikit-learn…) y no las del Python global.",
+      "examples": [
+        {
+          "description": "Abrir directamente en una carpeta del curso",
+          "code": "jupyter lab --notebook-dir \"Día+12\""
+        },
+        {
+          "description": "Sin abrir el navegador (copiar la URL con token que imprime)",
+          "code": "jupyter lab --no-browser"
+        }
+      ],
+      "tags": [
+        "data-science",
+        "jupyter",
+        "jupyterlab",
+        "powershell",
+        "venv"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "IA",
+        "Software"
+      ],
+      "notes": "si PowerShell bloquea `Activate.ps1` por la política de ejecución, `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Se detiene con Ctrl+C en la terminal. Las carpetas `.ipynb_checkpoints/` que crea son copias automáticas: no editarlas."
+    },
+    {
+      "title": "Contar tests sin correrlos, ignorando el `addopts` del proyecto",
+      "command": "pytest --co -o addopts=\"\" -m \"not visual\"",
+      "section": "Python",
+      "topic": "Recolección de tests",
+      "description": "Recolecta los tests (sin ejecutarlos) y muestra cuántos entran con un filtro de marcas, anulando las opciones por defecto del `pytest.ini`.",
+      "examples": [
+        {
+          "description": "Solo los de una marca",
+          "code": "pytest --co -o addopts=\"\" -m visual"
+        },
+        {
+          "description": "Listar los ids",
+          "code": "pytest --co -q -o addopts=\"\""
+        }
+      ],
+      "tags": [
+        "addopts",
+        "collect-only",
+        "markers",
+        "pytest"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`--co` = `--collect-only`. `-o clave=valor` sobrescribe una opción del ini; `addopts=\"\"` la vacía. Última línea: `348/363 tests collected (15 deselected)`. Sirve para saber cuántos tests corrió el CI cuando un `| tail` se comió el resumen."
+    },
+    {
+      "title": "Listar las versiones de Python instaladas con el lanzador py",
+      "command": "py -0",
+      "section": "Python",
+      "topic": "Versiones e intérpretes",
+      "description": "Muestra todas las versiones de Python que el lanzador `py` de Windows conoce y marca con `*` la que usa por defecto; sirve para crear un venv con la misma versión que el CI.",
+      "examples": [
+        {
+          "description": "Ver también la ruta de cada intérprete",
+          "code": "py -0p"
+        },
+        {
+          "description": "Crear un venv con una versión concreta",
+          "code": "py -3.14 -m venv .venv-ci"
+        }
+      ],
+      "tags": [
+        "py-launcher",
+        "python",
+        "venv",
+        "windows"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "Solo existe en Windows (instalador de python.org o el gestor `pymanager`). En Linux el equivalente es llamar al binario versionado (`python3.14`). `scripts/verificar.sh` de MnemotecniaVault usa `py -3.14` si existe y si no `python3.14`."
+    },
+    {
+      "title": "Correr pytest ignorando las opciones del archivo de configuración",
+      "command": "pytest -o addopts=\"\" -W ignore",
+      "section": "Python",
+      "topic": "Testing con pytest",
+      "description": "Sobrescribe en la línea de comandos una opción de `[tool.pytest.ini_options]`; con `addopts=\"\"` anula los flags fijos del proyecto (por ejemplo un `-q` que, sumado a otro `-q`, esconde la línea de resumen).",
+      "examples": [
+        {
+          "description": "Cambiar el directorio de tests solo esta vez",
+          "code": "pytest -o testpaths=tests/unit"
+        },
+        {
+          "description": "Desactivar la caché de pytest",
+          "code": "pytest -p no:cacheprovider"
+        }
+      ],
+      "tags": [
+        "addopts",
+        "ini",
+        "pytest",
+        "testing"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`-o clave=valor` reemplaza la opción del ini, no la suma. `-W ignore` silencia los warnings (útil para leer la salida, no para el CI). `-q` dos veces (`-qq`) quita incluso el «N passed»."
+    },
+    {
+      "title": "Instalar con pip la versión fijada en un requirements",
+      "command": "pip install \"$(grep -E '^ruff==' requirements-dev.txt)\"",
+      "section": "Python",
+      "topic": "Dependencias y CI",
+      "description": "Instala una herramienta con exactamente la versión que dice `requirements-dev.txt`, para que el workflow o el Jenkinsfile no repitan el número y Dependabot sea la única fuente de cambios.",
+      "examples": [
+        {
+          "description": "Otra herramienta del mismo archivo",
+          "code": "pip install \"$(grep -E '^pytest==' requirements-dev.txt)\""
+        },
+        {
+          "description": "Ver qué línea se usaría",
+          "code": "grep -E '^ruff==' requirements-dev.txt"
+        }
+      ],
+      "tags": [
+        "ci",
+        "dependabot",
+        "grep",
+        "pip",
+        "requirements"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "`$( )` sustituye la salida de `grep` (la línea `ruff==0.17.3`) como argumento de pip; las comillas evitan que se parta. `^` ancla al inicio para no tomar comentarios. Si la línea no existe, pip recibe un argumento vacío y falla: mejor que instalar otra versión en silencio."
+    },
+    {
+      "title": "Importar una carpeta de guías con el runner de la app sin levantar el servidor (Python)",
+      "command": "DATABASE_URL=sqlite:///./prueba.db STUDY_PATH=<carpeta> env/Scripts/python -c \"from app.db import init_db; from app.importers.runner import run_import; init_db(); print([r.stats for r in run_import()])\"",
+      "section": "Python",
+      "topic": "Python en una línea",
+      "description": "Ejecuta una función de la aplicación desde la terminal contra un SQLite desechable, útil para verificar una importación real antes de levantar la interfaz.",
+      "examples": [
+        {
+          "description": "En PowerShell",
+          "code": "$env:STUDY_PATH = \"<carpeta>\"; .\\env\\Scripts\\python.exe -c \"...\""
+        },
+        {
+          "description": "Repetir para comprobar idempotencia (la 2.ª debe dar created: 0)",
+          "code": "DATABASE_URL=sqlite:///./prueba.db STUDY_PATH=<carpeta> env/Scripts/python -c \"from app.db import init_db; from app.importers.runner import run_import; init_db(); print([r.stats for r in run_import()])\""
+        }
+      ],
+      "tags": [
+        "-c",
+        "importacion",
+        "prueba-rapida",
+        "python",
+        "sqlite"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`-c` ejecuta el texto como programa. `init_db()` crea las tablas en el SQLite nuevo; sin él, la importación falla por tablas inexistentes. Borrar `prueba.db` al terminar."
+    },
+    {
+      "title": "Ver las pruebas más lentas de la suite (pytest)",
+      "command": "pytest --durations=5",
+      "section": "Python",
+      "topic": "Testing",
+      "description": "Al terminar la suite, lista las N pruebas (y fixtures) que más tardaron, para saber qué optimizar.",
+      "examples": [
+        {
+          "description": "Todas, ordenadas",
+          "code": "pytest --durations=0"
+        },
+        {
+          "description": "Ocultar las muy rápidas",
+          "code": "pytest --durations=10 --durations-min=0.5"
+        }
+      ],
+      "tags": [
+        "durations",
+        "pytest",
+        "rendimiento",
+        "tests"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "Mide por separado setup, call y teardown; un setup lento apunta a una fixture cara que podría pasar a `scope=\"session\"`."
+    },
+    {
+      "title": "Hash PBKDF2 en Python compatible con Java",
+      "command": "python -c \"import hashlib,os,base64;s=os.urandom(16);h=hashlib.pbkdf2_hmac('sha256',b'clave',s,100000,32);print('100000:'+base64.b64encode(s).decode()+':'+base64.b64encode(h).decode())\"",
+      "section": "Python",
+      "topic": "Hash de contraseñas portable",
+      "description": "Genera `iteraciones:sal:hash` en Base64 con PBKDF2-HMAC-SHA256. El resultado lo valida `SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\")` en Java con los mismos parámetros (100 000 iteraciones, 32 bytes).",
+      "examples": [
+        {
+          "description": "Verificar una clave contra el hash guardado",
+          "code": "python -c \"import hashlib,base64;it,s,h='<hash>'.split(':');print(hashlib.pbkdf2_hmac('sha256',b'clave',base64.b64decode(s),int(it),32)==base64.b64decode(h))\""
+        }
+      ],
+      "tags": [
+        "contraseña",
+        "hash",
+        "hashlib",
+        "java",
+        "pbkdf2",
+        "sal"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "La sal aleatoria hace que dos ejecuciones den hashes distintos y ambos válidos. En Java, el largo se pide en **bits** (`256`); en Python, en **bytes** (`32`)."
+    },
+    {
+      "title": "Comprobar si un paquete tiene wheel para tu Python antes de instalarlo",
+      "command": "env\\Scripts\\python.exe -m pip download anthropic fpdf2 pypdf --no-deps -d $env:TEMP\\dl_test -q",
+      "section": "Python",
+      "topic": "pip",
+      "description": "Descarga los paquetes a una carpeta sin instalarlos ni tocar el entorno. Si pip encuentra una versión compatible con el intérprete del venv, la baja; si no, falla y sabes que no puedes agregarla todavía.",
+      "examples": [
+        {
+          "description": "Ver qué versión resolvió (nombre del .whl)",
+          "code": "Get-ChildItem $env:TEMP\\dl_test"
+        }
+      ],
+      "tags": [
+        "compatibilidad",
+        "dependencias",
+        "download",
+        "pip",
+        "wheel"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`--no-deps` evita bajar todo el árbol de dependencias; `-d` es la carpeta destino. Un wheel `py3-none-any` es Python puro y sirve en cualquier sistema; uno con `cp314-win_amd64` es compilado para esa versión y plataforma. El nombre del `.whl` dice la versión elegida y si es `py3-none-any` (puro Python) o compilado para una versión concreta."
     }
   ]
 }

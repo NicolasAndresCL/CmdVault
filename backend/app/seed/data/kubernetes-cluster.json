@@ -505,6 +505,66 @@
       "roadmap": [
         "SRE"
       ]
+    },
+    {
+      "title": "Clúster k3s efímero dentro de Docker",
+      "command": "docker run -d --name k3s-prueba --privileged --tmpfs /run --tmpfs /var/run -p 127.0.0.1:18081:80 rancher/k3s:v1.34.1-k3s1 server --disable=metrics-server",
+      "section": "Clúster y contexto",
+      "topic": "k3s",
+      "description": "Levanta un k3s completo (con Traefik) en un contenedor. `--privileged` y los `--tmpfs` son obligatorios para que k3s maneje cgroups y montajes; el Ingress queda en `127.0.0.1:18081`. `kubectl` se usa por dentro: `docker exec k3s-prueba kubectl get pods -A`. Se borra con `docker rm -f -v k3s-prueba` (`-v` también los volúmenes anónimos).",
+      "examples": [
+        {
+          "description": "Usar kubectl dentro del contenedor",
+          "code": "docker exec k3s-prueba kubectl get pods -A"
+        },
+        {
+          "description": "Aplicar un overlay de Kustomize desde el host",
+          "code": "docker exec -i k3s-prueba kubectl apply -k - < <(kubectl kustomize deploy/overlays/dev)"
+        },
+        {
+          "description": "Borrarlo con sus volúmenes anónimos",
+          "code": "docker rm -f -v k3s-prueba"
+        }
+      ],
+      "tags": [
+        "docker",
+        "k3s",
+        "kubernetes",
+        "privileged",
+        "traefik"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Pasar una imagen local al containerd de k3s",
+      "command": "docker save miapp:0.13.0 | docker exec -i k3s-prueba ctr images import -",
+      "section": "Clúster y contexto",
+      "topic": "k3s",
+      "description": "`docker save` escribe la imagen como tar a stdout y `ctr images import -` la lee de stdin (`-i` en `docker exec` mantiene stdin abierto). El Deployment debe usar `imagePullPolicy: IfNotPresent` y un tag explícito. Con imágenes públicas grandes (postgres) se colgó en Docker 29: esas que las baje el nodo.",
+      "examples": [
+        {
+          "description": "Comprobar que el nodo ya la ve",
+          "code": "docker exec k3s-prueba crictl images | grep miapp"
+        },
+        {
+          "description": "En el Deployment: no intentar bajarla del registro",
+          "code": "imagePullPolicy: IfNotPresent"
+        }
+      ],
+      "tags": [
+        "containerd",
+        "ctr",
+        "docker-save",
+        "imagen-local",
+        "k3s"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps"
+      ]
     }
   ]
 }

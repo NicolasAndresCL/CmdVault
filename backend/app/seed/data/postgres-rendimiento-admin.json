@@ -824,6 +824,31 @@
         "DevOps"
       ],
       "notes": "El rol predefinido pg_monitor (PG 10+) da lectura de estadísticas sin ser superusuario. Para un monitoreo serio usa postgres_exporter con Prometheus."
+    },
+    {
+      "title": "Probar el tope de tiempo por consulta en PostgreSQL",
+      "command": "SET statement_timeout = '200ms'; SELECT pg_sleep(5);",
+      "section": "Rendimiento y diagnóstico",
+      "topic": "Timeouts de consultas",
+      "description": "Fija un tope por consulta en la sesión y comprueba que una consulta lenta se corta con error en vez de colgarse.",
+      "examples": [
+        {
+          "description": "Al conectar, desde libpq/SQLAlchemy",
+          "code": "connect_args={\"options\": \"-c statement_timeout=15000\"}"
+        }
+      ],
+      "tags": [
+        "postgresql",
+        "psql",
+        "sre",
+        "timeout"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE",
+        "Software"
+      ],
+      "notes": "Sale `ERROR: canceling statement due to statement timeout`. No ponerlo en las migraciones: un `CREATE INDEX` grande lo supera."
     }
   ]
 }

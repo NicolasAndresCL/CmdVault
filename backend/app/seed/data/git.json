@@ -2088,6 +2088,537 @@
         "Software"
       ],
       "notes": "`size` son los objetos sueltos y `size-pack` los empaquetados; el clon que baja otra máquina se parece a `size-pack` tras un `gc`. Con 972 objetos sueltos y 0 packs (3,51 MiB), el repo nunca había pasado por `gc`."
+    },
+    {
+      "title": "Qué app emite cada check de un commit: `gh api …/check-runs`",
+      "command": "gh api repos/OWNER/REPO/commits/<sha>/check-runs --jq '.check_runs[] | \"\\(.name) | app=\\(.app.id) \\(.app.slug)\"'",
+      "section": "GitHub CLI (gh)",
+      "topic": "Checks y rulesets",
+      "description": "Lista los check-runs de un commit con su nombre y la app que los publicó. El nombre es el `name:` del job (lo que exige una regla de checks requeridos) y `app.id` es el `integration_id` (15368 = GitHub Actions). `--jq` filtra el JSON sin instalar jq.",
+      "examples": [
+        {
+          "description": "Solo los checks que fallaron",
+          "code": "gh api repos/OWNER/REPO/commits/<sha>/check-runs --jq '.check_runs[] | select(.conclusion==\"failure\") | .name'"
+        },
+        {
+          "description": "El sha del último commit de main",
+          "code": "gh api repos/OWNER/REPO/commits/main --jq .sha"
+        }
+      ],
+      "tags": [
+        "api",
+        "check-runs",
+        "gh",
+        "github-actions",
+        "jq",
+        "rulesets"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ver los rulesets de un repo y su estado",
+      "command": "gh api repos/OWNER/REPO/rulesets --jq '.[] | \"\\(.id) \\(.name) \\(.enforcement)\"'",
+      "section": "GitHub CLI (gh)",
+      "topic": "Checks y rulesets",
+      "description": "`[]` = sin rulesets. La protección clásica es otro endpoint (`branches/main/protection`, que da 404 «Branch not protected» si no hay). Para apagar uno sin borrarlo: `gh api -X PUT repos/OWNER/REPO/rulesets/<id> -f enforcement=disabled`.",
+      "examples": [
+        {
+          "description": "Ver el detalle de un ruleset (reglas y bypass)",
+          "code": "gh api repos/OWNER/REPO/rulesets/<id>"
+        },
+        {
+          "description": "Apagar un ruleset sin borrarlo",
+          "code": "gh api -X PUT repos/OWNER/REPO/rulesets/<id> -f enforcement=disabled"
+        },
+        {
+          "description": "Protección clásica de la rama (404 si no hay)",
+          "code": "gh api repos/OWNER/REPO/branches/main/protection"
+        }
+      ],
+      "tags": [
+        "api",
+        "branch-protection",
+        "gh",
+        "rulesets",
+        "terraform"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Copia limpia de lo que se va a commitear: `git ls-files -co --exclude-standard`",
+      "command": "git ls-files -co --exclude-standard | while IFS= read -r f; do [ -f \"$f\" ] && mkdir -p \"/tmp/limpio/$(dirname \"$f\")\" && cp \"$f\" \"/tmp/limpio/$f\"; done",
+      "section": "Inspección y búsqueda",
+      "topic": "Archivos versionados",
+      "description": "Lista los archivos versionados (`-c`, *cached*) más los nuevos sin versionar (`-o`, *others*) que el `.gitignore` NO excluye (`--exclude-standard`): exactamente lo que vería el runner tras el commit. `git add -A --dry-run` no sirve para esto en un repo con historia: solo lista los cambiados.",
+      "examples": [
+        {
+          "description": "Ver qué entraría al commit (solo la lista)",
+          "code": "git ls-files -co --exclude-standard"
+        },
+        {
+          "description": "Alternativa: exportar solo lo ya commiteado",
+          "code": "git archive HEAD | tar -x -C /tmp/limpio"
+        }
+      ],
+      "tags": [
+        "ci",
+        "copia-limpia",
+        "git",
+        "gitignore",
+        "ls-files"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Responder un comentario de revisión de un PR desde la terminal",
+      "command": "gh api repos/<dueño>/<repo>/pulls/<n>/comments --jq '.[] | (.id|tostring) + \" \" + .path' && gh api -X POST repos/<dueño>/<repo>/pulls/<n>/comments/<id>/replies -f body=\"No se cambia: <motivo>\"",
+      "section": "GitHub CLI (gh)",
+      "topic": "Revisión de pull requests",
+      "description": "Lista los comentarios de línea de un PR con su id y responde uno dentro de su hilo, igual que el botón «Reply» de la web. Sirve para dejar por escrito por qué no se corrige una observación de un revisor o bot.",
+      "examples": [
+        {
+          "description": "Solo listar los comentarios con su id y archivo",
+          "code": "gh api repos/<dueño>/<repo>/pulls/<n>/comments --jq '.[] | (.id|tostring) + \" \" + .path'"
+        },
+        {
+          "description": "Responder a un comentario concreto",
+          "code": "gh api -X POST repos/<dueño>/<repo>/pulls/<n>/comments/<id>/replies -f body=\"Corregido en <sha>\""
+        }
+      ],
+      "tags": [
+        "api",
+        "comentarios",
+        "gh",
+        "pull-request",
+        "review"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "`-f` manda el campo como string en el JSON. Correrlo desde Bash: en PowerShell 5.1 el filtro `--jq` con espacios se parte y `gh` dice «accepts 1 arg(s), received N»."
+    },
+    {
+      "title": "Reemplazar el cuerpo de un PR ya abierto desde un archivo",
+      "command": "sed '1,/^<!-- cuerpo -->$/d' guia.md > cuerpo.md && gh pr edit <n> --body-file cuerpo.md",
+      "section": "GitHub CLI (gh)",
+      "topic": "Pull requests",
+      "description": "Reemplaza la descripción completa de un PR con el contenido de un archivo Markdown, sin abrir el navegador. Útil cuando el cuerpo vive en un archivo junto a la guía y hay que mantenerlo al día.",
+      "examples": [
+        {
+          "description": "Desde stdin, sin archivo intermedio",
+          "code": "sed '1,/^<!-- cuerpo -->$/d' guia.md | gh pr edit <n> --body-file -"
+        },
+        {
+          "description": "Cambiar también el título",
+          "code": "gh pr edit <n> --title \"feat: nuevo título\" --body-file cuerpo.md"
+        }
+      ],
+      "tags": [
+        "body-file",
+        "edit",
+        "gh",
+        "markdown",
+        "pr"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "el `sed` borra desde la línea 1 hasta el marcador `<!-- cuerpo -->` inclusive y deja solo el cuerpo. `--body-file -` lee de stdin."
+    },
+    {
+      "title": "Traer el remoto y olvidar las ramas que ya se borraron allá",
+      "command": "git fetch --prune",
+      "section": "Remotos",
+      "topic": "Sincronizar con el remoto",
+      "description": "Además de traer lo nuevo, borra las referencias locales `origin/<rama>` de ramas que ya no existen en el remoto (p. ej. borradas al mergear un PR). No toca tus ramas locales.",
+      "examples": [
+        {
+          "description": "Hacerlo siempre al hacer fetch",
+          "code": "git config --global fetch.prune true"
+        },
+        {
+          "description": "Ver qué ramas remotas borraría, sin tocar nada",
+          "code": "git remote prune origin --dry-run"
+        }
+      ],
+      "tags": [
+        "fetch",
+        "git",
+        "prune",
+        "ramas",
+        "remoto"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "la salida marca cada una con `- [deleted] (none) -> origin/<rama>`. Para hacerlo siempre: `git config --global fetch.prune true`."
+    },
+    {
+      "title": "Bajar un archivo de un repo de GitHub sin clonarlo (gh api + raw)",
+      "command": "gh api \"repos/OWNER/REPO/contents/ruta/al/archivo.png\" -H \"Accept: application/vnd.github.raw\" > archivo.png",
+      "section": "GitHub CLI (gh)",
+      "topic": "gh api",
+      "description": "Descarga un solo archivo (imagen, JSON, script) de un repo, también privado, usando la sesión de `gh`. Con la cabecera `raw` la API entrega los bytes tal cual, sin el JSON con base64 que devuelve por defecto.",
+      "examples": [
+        {
+          "description": "De otra rama o tag",
+          "code": "gh api \"repos/OWNER/REPO/contents/README.md?ref=v1.4.0\" -H \"Accept: application/vnd.github.raw\""
+        },
+        {
+          "description": "Leer el README decodificando el base64",
+          "code": "gh api repos/OWNER/REPO/readme --jq .content | base64 -d"
+        }
+      ],
+      "tags": [
+        "api",
+        "archivo",
+        "descargar",
+        "gh",
+        "github",
+        "raw"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Sin `-H \"Accept: application/vnd.github.raw\"` la respuesta es JSON con el contenido en base64 (y se corta sobre 1 MB). Redirigir con `>` a un archivo es obligatorio para binarios: imprimirlos en la terminal la ensucia."
+    },
+    {
+      "title": "Bajar el log de un job de Actions por la API cuando `gh run view --log` falla",
+      "command": "gh api --allow-escape-sequences repos/<dueño>/<repo>/actions/jobs/<job-id>/logs > job.log",
+      "section": "GitHub CLI (gh)",
+      "topic": "GitHub Actions",
+      "description": "Descarga el log completo de un job por la API REST. Sirve cuando `gh run view --log-failed` falla con `TLS handshake timeout` contra el almacenamiento de resultados.",
+      "examples": [
+        {
+          "description": "Ir directo a la línea del fallo",
+          "code": "grep -nE 'FALLA|error|##\\[error\\]' job.log"
+        },
+        {
+          "description": "Sacar el ID del job (aparece como «ID …» junto a cada job)",
+          "code": "gh run view <run-id>"
+        }
+      ],
+      "tags": [
+        "actions",
+        "api",
+        "ci",
+        "gh",
+        "logs",
+        "troubleshooting"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Sin `--allow-escape-sequences`, `gh` se niega a imprimir el log porque trae los colores ANSI de la consola del runner. El ID del job aparece como `(ID …)` junto a cada job en `gh run view <run-id>`."
+    },
+    {
+      "title": "Commit con mensaje multilínea desde un archivo",
+      "command": "git commit -F <ruta>\\msg.txt",
+      "section": "Día a día",
+      "topic": "Mensajes de commit",
+      "description": "Crea el commit leyendo el mensaje (título, línea en blanco y cuerpo) desde un archivo de texto, sin pelear con las comillas ni los saltos de línea de la shell.",
+      "examples": [
+        {
+          "description": "Mensaje en un archivo temporal",
+          "code": "git commit -q -F \"$env:TEMP\\msg.txt\""
+        }
+      ],
+      "tags": [
+        "commit",
+        "git",
+        "mensaje",
+        "powershell"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "En PowerShell 5.1, `git commit -F - @'...'@` falla: el here-string no llega por stdin, sino como argumento suelto, y git lo interpreta como pathspec (`error: pathspec '...' did not match any file(s)`). `-F <archivo>` funciona igual en todas las shells. La primera línea del archivo es el título del commit."
+    },
+    {
+      "title": "Quitar el upstream equivocado de una rama",
+      "command": "git branch --unset-upstream",
+      "section": "Ramas y merge",
+      "topic": "Upstream (tracking)",
+      "description": "Borra la rama remota que sigue la rama actual, para que `pull`/`push`/`status` no la comparen contra `main`.",
+      "examples": [
+        {
+          "description": "Ver qué sigue cada rama",
+          "code": "git branch -vv"
+        },
+        {
+          "description": "Poner el upstream correcto al subirla",
+          "code": "git push -u origin feat/mi-rama"
+        },
+        {
+          "description": "Crear la rama sin upstream desde el inicio",
+          "code": "git switch -c feat/mi-rama --no-track origin/main"
+        }
+      ],
+      "tags": [
+        "branch",
+        "git",
+        "github-flow",
+        "tracking",
+        "upstream"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Con `branch.autoSetupMerge` por defecto, crear una rama desde una ref remota la deja siguiendo esa ref. En GitHub Flow eso es una trampa: un `git pull` suelto trae `main` a la rama de trabajo."
+    },
+    {
+      "title": "Probar un test nuevo contra la versión anterior de un archivo",
+      "command": "cp nicegui_ui/charts.py /tmp/charts_fix.py && git show HEAD:nicegui_ui/charts.py > nicegui_ui/charts.py",
+      "section": "Inspección y búsqueda",
+      "topic": "Recuperar versiones de archivos",
+      "description": "Escribe en el working copy la versión de un archivo tal como está en un commit, sin mover la rama ni tocar el índice.",
+      "examples": [
+        {
+          "description": "Volver a dejar el arreglo",
+          "code": "cp /tmp/charts_fix.py nicegui_ui/charts.py"
+        },
+        {
+          "description": "Ver la versión de hace 3 commits sin escribirla",
+          "code": "git show HEAD~3:ruta/archivo.py"
+        },
+        {
+          "description": "Equivalente moderno",
+          "code": "git restore --source=HEAD -- ruta/archivo.py"
+        }
+      ],
+      "tags": [
+        "git",
+        "regresion",
+        "show",
+        "testing"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`HEAD:ruta` = el archivo en ese commit; la ruta es relativa a la raíz del repo. Ojo: el `>` pisa el archivo, por eso primero se respalda el arreglo. Un test que nunca se vio fallar no prueba que vigile algo."
+    },
+    {
+      "title": "Reescribir los mensajes de varios commits locales sin modo interactivo (git)",
+      "command": "FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --msg-filter \"python corregir.py\" origin/main..HEAD",
+      "section": "Rebase e historial",
+      "topic": "Reescritura de historia local",
+      "description": "Pasa el mensaje de cada commit del rango por un programa (stdin → stdout) y recrea los commits con el mensaje corregido, sin tocar el contenido. Solo para commits que **no** están en el remoto.",
+      "examples": [
+        {
+          "description": "Borrar el respaldo que deja",
+          "code": "git update-ref -d refs/original/refs/heads/<rama>"
+        },
+        {
+          "description": "Comprobar que el contenido no cambió (debe salir vacío)",
+          "code": "git diff <hash-viejo> HEAD --stat"
+        }
+      ],
+      "tags": [
+        "commits",
+        "filter-branch",
+        "git",
+        "historia",
+        "msg-filter"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`origin/main..HEAD` limita la reescritura a los commits propios de la rama. `-f` sobrescribe un respaldo previo en `refs/original`. Cambia todos los hashes del rango: antes, `git fetch` y `git log origin/<rama>..<rama>` para confirmar que ninguno está pusheado. Para cambiar un solo mensaje basta `git commit --amend`."
+    },
+    {
+      "title": "Rebasar una rama apilada después de un squash merge",
+      "command": "git fetch && git rebase --onto origin/main <hash-del-ultimo-commit-de-la-rama-base> feat/rama-de-arriba",
+      "section": "Rebase e historial",
+      "topic": "Ramas apiladas (stacked PRs)",
+      "description": "Cuando el PR base se mergea con squash, sus commits originales no existen en `main` y la rama de arriba los arrastraría como conflictos. `--onto` trasplanta solo los commits posteriores a `<tope-de-la-base>` sobre el `main` actualizado.",
+      "examples": [
+        {
+          "description": "Anotar el tope de la rama base antes de borrarla",
+          "code": "git rev-parse --short feat/rama-base"
+        },
+        {
+          "description": "Subir la rama reescrita",
+          "code": "git push --force-with-lease"
+        }
+      ],
+      "tags": [
+        "git",
+        "github-flow",
+        "onto",
+        "rebase",
+        "squash",
+        "stacked-pr"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "El hash va en la forma corta del último commit de la rama base ANTES del merge (anótalo antes de borrar la rama). Después hay que `git push --force-with-lease` la rama de arriba, porque cambiaron sus hashes."
+    },
+    {
+      "title": "Borrar una rama local que se mergeó con squash",
+      "command": "git branch -D <rama>",
+      "section": "Ramas y merge",
+      "topic": "Limpieza de ramas",
+      "description": "Fuerza el borrado de una rama local cuyos cambios ya entraron a main por «Squash and merge»; `-d` la rechaza porque git no reconoce sus commits como mergeados.",
+      "examples": [
+        {
+          "description": "Rama de un PR ya mergeado con squash",
+          "code": "git branch -D docs/adr-0003-servicios"
+        }
+      ],
+      "tags": [
+        "git",
+        "github-flow",
+        "ramas",
+        "squash"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "Verificar antes con `git log origin/main --oneline -5` que el squash está en main: `-D` no pregunta y los commits sueltos solo quedan en el reflog."
+    },
+    {
+      "title": "Ver qué reglas protegen una rama en GitHub",
+      "command": "gh api repos/OWNER/REPO/rules/branches/main --jq '.[].type'",
+      "section": "GitHub CLI (gh)",
+      "topic": "gh api",
+      "description": "Lista las reglas que GitHub aplica de verdad a una rama, sumando todos los rulesets que la alcanzan. Sirve para confirmar que una protección quedó activa después de crearla.",
+      "examples": [
+        {
+          "description": "Ruleset de MiApp",
+          "code": "deletion`, `required_linear_history`, `pull_request`, `required_status_checks`, `non_fast_forward"
+        },
+        {
+          "description": "Listar los rulesets del repo",
+          "code": "gh api repos/OWNER/REPO/rulesets --jq '.[] | \"\\(.id) \\(.name) \\(.enforcement)\"'"
+        }
+      ],
+      "tags": [
+        "api",
+        "gh",
+        "github",
+        "proteccion-de-rama",
+        "ruleset"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`--jq` filtra la respuesta JSON sin instalar `jq`. Si la lista sale vacía, ninguna regla protege la rama (o el ruleset quedó en `disabled`)."
+    },
+    {
+      "title": "Ver si un PR está bloqueado por las reglas de la rama",
+      "command": "gh pr view --json mergeStateStatus,statusCheckRollup --jq '.mergeStateStatus, [.statusCheckRollup[].name]'",
+      "section": "GitHub CLI (gh)",
+      "topic": "gh pr view",
+      "description": "Muestra si GitHub deja mergear el PR de la rama actual y qué checks está esperando. Sirve para comprobar que una protección de rama recién creada de verdad exige los checks.",
+      "examples": [
+        {
+          "description": "Todo en verde y sin conflictos",
+          "code": "CLEAN"
+        },
+        {
+          "description": "Con checks corriendo: BLOCKED y la lista de jobs",
+          "code": "gh pr view <n> --json mergeStateStatus,statusCheckRollup --jq '.mergeStateStatus, [.statusCheckRollup[].name]'"
+        }
+      ],
+      "tags": [
+        "checks",
+        "gh",
+        "merge",
+        "pull-request",
+        "ruleset"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`BLOCKED` = falta algo que exige la regla (checks, revisión); `DIRTY` = conflictos con la base; `BEHIND` = la rama debe ponerse al día si la regla lo pide. `--jq` evita instalar `jq`. Con checks corriendo sale `BLOCKED`; todo en verde y sin conflictos, `CLEAN`."
+    },
+    {
+      "title": "Pedirle una revisión a un bot desde un comentario del PR",
+      "command": "gh pr comment 8 --body \"@sourcery-ai review\"",
+      "section": "GitHub CLI (gh)",
+      "topic": "gh pr comment",
+      "description": "Publica un comentario en un PR desde la terminal. Los bots de revisión (Sourcery, Copilot, CodeRabbit) leen comandos en los comentarios, así que sirve para pedir una revisión aunque el PR ya esté mergeado.",
+      "examples": [
+        {
+          "description": "Ver si el bot respondió después de cierta hora",
+          "code": "gh api repos/OWNER/REPO/issues/8/comments --jq '.[]|select(.user.login|test(\"sourcery\"))|select(.created_at > \"2026-12-05T15:23:31Z\")|.body[0:300]'"
+        },
+        {
+          "description": "Tamaño del diff antes de pedirla (la cuota se mide en caracteres de diff)",
+          "code": "gh pr view 10 --json additions,deletions"
+        }
+      ],
+      "tags": [
+        "bot",
+        "code-review",
+        "gh",
+        "pull-request",
+        "sourcery"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "al filtrar respuestas, compararlas con la hora del pedido: un mensaje viejo del bot («budget agotado») hace creer que ya contestó. Los comentarios en línea llegan como *review* aparte (`pulls/N/reviews`), después de la guía general."
+    },
+    {
+      "title": "Cambiar la rama base de un PR (PRs apilados)",
+      "command": "gh pr edit 29 --base main",
+      "section": "GitHub CLI (gh)",
+      "topic": "gh pr edit --base",
+      "description": "Cambia la rama contra la que se compara un PR. En PRs apilados, se apunta el siguiente a `main` ANTES de mergear el de abajo con `--delete-branch`: si su base desaparece, GitHub lo cierra.",
+      "examples": [
+        {
+          "description": "Reapilar después del squash del de abajo",
+          "code": "git rebase --update-refs --onto origin/main <último commit del PR mergeado>"
+        },
+        {
+          "description": "Reabrir un PR cerrado por borrar su base",
+          "code": "git push origin <sha>:refs/heads/<rama-base>\ngh pr reopen 28\ngh pr edit 28 --base main"
+        }
+      ],
+      "tags": [
+        "gh",
+        "pull-request",
+        "rebase",
+        "stacked-prs"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "GitHub no deja reabrir un PR si su rama se forzó después de cerrarse (\"Could not open the pull request\"). Si el PR de abajo se mergeó con squash y su rama se borró, GitHub cierra el de arriba: recrear la base, devolver su head al commit del cierre, reabrir y recién ahí cambiar la base."
     }
   ]
 }

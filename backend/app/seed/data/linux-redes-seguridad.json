@@ -1137,6 +1137,36 @@
         "SRE"
       ],
       "notes": "Lectura del resultado: succeeded/open = abierto; 'No route to host' = firewall con REJECT (firewalld 'target: default' responde ICMP host-prohibited); 'Connection refused' = pasó el firewall pero nada escucha; 'timed out' = DROP silencioso o filtro intermedio. Probar SIEMPRE desde fuera: desde el propio servidor el tráfico no entra por la interfaz pública y el firewall no se evalúa igual."
+    },
+    {
+      "title": "Ver solo el estado y una cabecera de una respuesta con curl",
+      "command": "curl -s -D - -o /dev/null -X POST -H \"Authorization: Bearer <TOKEN>\" http://127.0.0.1:8000/recolecciones | grep -i -E '^HTTP|retry-after'",
+      "section": "Común",
+      "topic": "curl para diagnóstico HTTP",
+      "description": "Hace la petición, descarta el cuerpo y deja solo la línea de estado y la cabecera que interesa, con un token Bearer.",
+      "examples": [
+        {
+          "description": "Solo el código de estado",
+          "code": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health"
+        },
+        {
+          "description": "Métricas Prometheus protegidas, filtradas",
+          "code": "curl -s -H \"Authorization: Bearer <TOKEN>\" http://127.0.0.1:8000/metrics | grep '^miapp_'"
+        }
+      ],
+      "tags": [
+        "bearer",
+        "cabeceras",
+        "curl",
+        "http",
+        "rate limit"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "SRE"
+      ],
+      "notes": "`-D -` escribe las cabeceras a la salida estándar y `-o /dev/null` tira el cuerpo. En PowerShell 5.1 hay que escribir `curl.exe`: `curl` es un alias de `Invoke-WebRequest`."
     }
   ]
 }

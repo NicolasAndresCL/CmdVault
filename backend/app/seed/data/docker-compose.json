@@ -794,6 +794,170 @@
         "Fullstack"
       ],
       "notes": "`--wait` sale con error si el servicio queda `unhealthy`: sirve de verificación, no solo de arranque. El entorno del shell manda sobre `--env-file`: una variable exportada por otro script se cuela en el contenedor sin avisar. Usado 4 veces en una tarde para iterar el CSS de la UI en ~1 min por vuelta, con la API y Postgres intactos."
+    },
+    {
+      "title": "Reiniciar desde cero un solo servicio de Compose (y su volumen)",
+      "command": "docker compose rm -sf mysql phpmyadmin && docker volume rm app_mysql_data && docker compose up -d --no-deps mysql phpmyadmin",
+      "section": "Compose",
+      "topic": "Compose: servicios individuales",
+      "description": "Detiene y borra solo los contenedores nombrados (el resto del stack sigue corriendo), borra el volumen de datos y vuelve a crearlos: el `docker-entrypoint-initdb.d` corre otra vez porque el volumen está vacío. **Borra todos los datos de esa base.**",
+      "examples": [
+        {
+          "description": "Ver cómo se llama el volumen antes de borrarlo",
+          "code": "docker volume ls --filter name=_mysql_data"
+        },
+        {
+          "description": "Solo recrear el contenedor sin borrar datos",
+          "code": "docker compose up -d --force-recreate --no-deps mysql"
+        }
+      ],
+      "tags": [
+        "base-de-datos",
+        "docker-compose",
+        "init",
+        "reset",
+        "rm",
+        "volume"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "`rm -s` detiene antes de borrar y `-f` no pide confirmación. El volumen se llama `<proyecto>_<volumen>` (proyecto = nombre de la carpeta). `--no-deps` evita que Compose toque los servicios de los que depende (aquí, el IDE)."
+    },
+    {
+      "title": "Probar que un compose falla sin sus variables obligatorias (aislando el .env)",
+      "command": "env -u MYSQL_ROOT_PASSWORD -u MYSQL_PASSWORD docker compose --env-file /dev/null config --quiet",
+      "section": "Compose",
+      "topic": "Validación",
+      "description": "Valida el compose sin `.env` ni variables del shell para comprobar que `${VAR:?mensaje}` hace fallar la configuración. Si el comando termina bien, la protección no funciona.",
+      "examples": [
+        {
+          "description": "Validar la sintaxis con valores de relleno, sin necesitar .env",
+          "code": "MYSQL_ROOT_PASSWORD=x MYSQL_PASSWORD=x docker compose config --quiet"
+        }
+      ],
+      "tags": [
+        "ci",
+        "compose",
+        "env-file",
+        "validacion",
+        "variables"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Sin `--env-file /dev/null`, el `.env` local hace pasar la prueba. `env -u` quita variables solo para ese comando. En el runner de CI no existe `.env`, así que basta un `docker compose config` a secas."
+    },
+    {
+      "title": "Comparar un secreto entre dos contenedores sin imprimirlo",
+      "command": "docker compose exec api sh -c 'printf %s \"$API_TOKEN\" | sha256sum'",
+      "section": "Compose",
+      "topic": "diagnóstico de configuración",
+      "description": "Muestra solo la huella SHA-256 de una variable de entorno dentro de cada servicio, para saber si dos contenedores tienen el mismo secreto sin que el valor aparezca en la terminal ni en el historial.",
+      "examples": [
+        {
+          "description": "Repetir en el otro servicio y comparar las huellas",
+          "code": "docker compose exec ui sh -c 'printf %s \"$API_TOKEN\" | sha256sum'"
+        }
+      ],
+      "tags": [
+        "diagnóstico",
+        "docker compose",
+        "exec",
+        "secretos",
+        "sha256sum"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Las comillas simples hacen que `$API_TOKEN` se expanda DENTRO del contenedor y no en tu shell. `printf %s` evita el salto de línea de `echo`, que cambiaría la huella. Si difieren, se cambió el `.env` y solo se recreó uno de los servicios (`docker compose up -d api ui`)."
+    },
+    {
+      "title": "Combinar dos archivos de variables en docker compose (WSL vs Windows)",
+      "command": "docker compose --env-file .env --env-file .env.wsl up -d --build --wait",
+      "section": "Compose",
+      "topic": "Variables de entorno",
+      "description": "Carga varios archivos de variables en orden; el último pisa a los anteriores. Sirve para cambiar solo las rutas de los bind mounts según desde dónde se lance Compose.",
+      "examples": [
+        {
+          "description": "Ver cómo quedaron resueltas las rutas, sin levantar nada",
+          "code": "docker compose --env-file .env --env-file .env.wsl config | grep source:"
+        }
+      ],
+      "tags": [
+        "bind-mount",
+        "compose",
+        "docker",
+        "env-file",
+        "wsl"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "El cliente Linux de WSL parte `C:/dev/...:/destino:ro` en cada `:` y la unidad «C» rompe el formato; ahí la ruta va como `/mnt/c/dev/...`. El cliente de Windows (PowerShell) sí acepta `C:/`."
+    },
+    {
+      "title": "Levantar un stack de pruebas aislado con otro nombre de proyecto Compose",
+      "command": "DB_PUERTO_HOST=5434 docker compose -p agenda-citas-test up -d --wait db",
+      "section": "Compose",
+      "topic": "Proyectos y aislamiento",
+      "description": "`-p` cambia el nombre del proyecto Compose; contenedores, red y volúmenes llevan ese prefijo, así que el mismo `docker-compose.yml` corre dos veces sin pisarse. Con otro puerto de host (variable), la base de pruebas convive con la de desarrollo.",
+      "examples": [
+        {
+          "description": "Bajarlo y borrar SOLO su volumen",
+          "code": "docker compose -p agenda-citas-test down -v --remove-orphans"
+        },
+        {
+          "description": "Ver qué proyectos Compose existen",
+          "code": "docker compose ls -a"
+        }
+      ],
+      "tags": [
+        "compose",
+        "docker",
+        "postgres",
+        "project-name",
+        "pruebas"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`down -v` sin `-p` borraría el volumen del stack de desarrollo: el nombre del proyecto es lo que acota el borrado."
+    },
+    {
+      "title": "Correr una tarea puntual de Compose que no se levanta con `up`",
+      "command": "docker compose --profile respaldo run --rm respaldo",
+      "section": "Compose",
+      "topic": "docker compose --profile run",
+      "description": "Un servicio con `profiles: [\"respaldo\"]` queda fuera de `docker compose up`. `--profile respaldo` lo activa y `run --rm` lo ejecuta una vez y borra el contenedor: ideal para tareas que lanza cron.",
+      "examples": [
+        {
+          "description": "Otro comando en el mismo servicio",
+          "code": "docker compose --profile respaldo run --rm -e CONFIRMAR=si --entrypoint sh respaldo /scripts/restaurar.sh /respaldos/x.dump"
+        },
+        {
+          "description": "Ver el servicio en la config final",
+          "code": "docker compose --profile respaldo config"
+        }
+      ],
+      "tags": [
+        "compose",
+        "cron",
+        "docker",
+        "profiles",
+        "respaldo"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ]
     }
   ]
 }

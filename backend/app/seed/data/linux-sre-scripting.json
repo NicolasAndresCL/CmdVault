@@ -736,6 +736,60 @@
         "SRE"
       ],
       "notes": "`-s` sin eco, `-r` no interpreta `\\`, `-p` muestra el aviso; el `echo` final solo da el salto de línea que `-s` se come. En el `.env` va entre comillas simples para que Compose no interprete un `$`; por eso el secreto no puede llevar `'`. Si `sudo` pide contraseña en medio del heredoc no pasa nada: lee del tty, el heredoc va por stdin."
+    },
+    {
+      "title": "Correr una app gráfica en un display virtual (Xvfb)",
+      "command": "(Xvfb :77 -screen 0 1280x800x24 >/dev/null 2>&1 &); sleep 2; DISPLAY=:77 java -cp build/classes app.Main; pkill -f \"[X]vfb :77\"",
+      "section": "Común",
+      "topic": "Pruebas de interfaz sin pantalla",
+      "description": "Levanta un servidor X en memoria (`:77`) y corre la app gráfica ahí, así las ventanas de prueba no aparecen en el escritorio de nadie ni compiten por el foco. Al terminar, se apaga el Xvfb.",
+      "examples": [
+        {
+          "description": "Envoltorio que lo arranca y lo apaga solo",
+          "code": "xvfb-run -a -s \"-screen 0 1280x800x24\" java -cp build/classes app.Main"
+        }
+      ],
+      "tags": [
+        "display",
+        "gui",
+        "headless",
+        "pruebas",
+        "swing",
+        "x11",
+        "xvfb"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`-screen 0 1280x800x24` = pantalla 0 de 1280×800 a 24 bits (`java.awt.Robot` puede capturarla igual). `( ... & )` lanza en segundo plano dentro de una subshell, por eso `$!` no sirve para matarlo: se usa `pkill -f`."
+    },
+    {
+      "title": "Probar un programa interactivo sin TTY (script -qc)",
+      "command": "script -qc \"mysql -h mysql_lab -uroot -p\\\"$DB_ROOT_PASSWORD\\\"\" /dev/null < /tmp/entrada.txt",
+      "section": "Común",
+      "topic": "Terminales y TTY",
+      "description": "Ejecuta un comando dentro de una pseudo-terminal y le pasa la entrada desde un archivo, para que se comporte como si alguien lo usara a mano.",
+      "examples": [
+        {
+          "description": "En un contenedor desechable mysql:9.7",
+          "code": "docker run --rm --network bd-lab_red_lab --env-file .env --entrypoint sh mysql:9.7 -c 'microdnf install -y util-linux; script -qc \"mysql …\" /dev/null < /tmp/in.txt'"
+        }
+      ],
+      "tags": [
+        "docker",
+        "pty",
+        "script",
+        "tty",
+        "util-linux"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`docker exec -it` falla con «the input device is not a TTY» si no hay terminal real (scripts, agentes). `script` viene en util-linux; la imagen mysql (Oracle Linux) no lo trae y se instala con `microdnf`. `-q` quita el aviso de inicio y fin; `/dev/null` evita guardar el registro."
     }
   ]
 }
