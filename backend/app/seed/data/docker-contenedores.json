@@ -1279,6 +1279,92 @@
         "Software"
       ],
       "notes": "`-q` deja solo errores y el resultado (`BUILD SUCCESSFUL`). `--user abc` evita dejar archivos de NetBeans con dueño root. Desde Git Bash, antes `export MSYS_NO_PATHCONV=1`."
+    },
+    {
+      "title": "De dónde salió un contenedor huérfano",
+      "command": "docker inspect agitated_brown --format '{{.Config.WorkingDir}} | {{json .Config.Cmd}} | volumesFrom={{json .HostConfig.VolumesFrom}} | rm={{.HostConfig.AutoRemove}}'",
+      "section": "Contenedores",
+      "topic": "Rastrear el origen de un contenedor",
+      "description": "Un contenedor con nombre aleatorio (`agitated_brown`) no dice de dónde viene. El directorio de trabajo, el comando, `VolumesFrom` (de qué contenedor heredó los volúmenes) y `AutoRemove` (si se lanzó con `--rm`) delatan quién lo lanzó. En este caso fue un agente de Jenkins para un job y una rama concretos.",
+      "examples": [
+        {
+          "description": "Etiqueta con puntos en el nombre",
+          "code": "docker inspect <c> --format '{{index .Config.Labels \"com.docker.compose.project\"}}'"
+        }
+      ],
+      "tags": [
+        "docker",
+        "huérfano",
+        "inspect",
+        "jenkins",
+        "volumes-from"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "Las claves con puntos exigen `index`. Ojo en Windows PowerShell 5.1: al pasarle el argumento a un `.exe`, se come las comillas dobles internas, y el `index` recibe `com.docker...` sin comillas, lo que da `function \"com\" not defined`. Ahí conviene correrlo desde Bash/WSL o pedir `{{json .Config.Labels}}` completo. Si `rm=true`, `docker stop` lo detiene y además lo borra."
+    },
+    {
+      "title": "Renderizar diagramas PlantUML con Docker (sin Java local)",
+      "command": "docker run --rm -v \"${PWD}\\docs\\diagramas\\fuentes:/fuentes:ro\" -v \"${PWD}\\docs\\diagramas\\png:/salida\" plantuml/plantuml:1.2025.4 -failfast2 -tpng -o /salida \"/fuentes/*.puml\"",
+      "section": "Contenedores",
+      "topic": "Diagramas como código",
+      "description": "Convierte todos los `.puml` de una carpeta en PNG usando la imagen oficial de PlantUML. Monta las fuentes en solo lectura y una carpeta de salida; con `-failfast2` un error de sintaxis devuelve código distinto de cero, así que sirve también como verificación en el CI.",
+      "examples": [
+        {
+          "description": "En SVG en vez de PNG",
+          "code": "... plantuml/plantuml:1.2025.4 -tsvg -o /salida \"/fuentes/*.puml\""
+        },
+        {
+          "description": "Desde Git Bash (evita que MSYS reescriba `/fuentes`)",
+          "code": "MSYS_NO_PATHCONV=1 docker run --rm -v \"$(pwd -W)/docs/diagramas/fuentes:/fuentes:ro\" ..."
+        }
+      ],
+      "tags": [
+        "ci",
+        "diagramas",
+        "docker",
+        "plantuml",
+        "uml"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`-o` es relativo a cada fuente salvo que sea absoluto. El comodín va entre comillas para que lo expanda PlantUML dentro del contenedor y no el shell. Deja un `.cmapx` junto a algunos diagramas de secuencia: no se versiona."
+    },
+    {
+      "title": "PostgreSQL efímero para correr tests de integración y que se borre solo",
+      "command": "docker run -d --rm --name app-test-pg -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app_test -p 127.0.0.1:5444:5432 postgres:16-alpine; do { Start-Sleep 2; docker exec app-test-pg pg_isready -U app -d app_test | Out-Null } until ($LASTEXITCODE -eq 0)",
+      "section": "Contenedores",
+      "topic": "Bases de datos desechables para tests",
+      "description": "Arranca PostgreSQL 16 en un puerto propio, espera a que acepte conexiones y, al hacer `docker stop`, el contenedor se borra solo (`--rm`) sin dejar volúmenes con nombre.",
+      "examples": [
+        {
+          "description": "Terminar y comprobar que no quedó nada",
+          "code": "docker stop app-test-pg; docker ps -a --filter name=app-test-pg"
+        },
+        {
+          "description": "PostgreSQL desechable para un test, con limpieza garantizada",
+          "code": "trap 'docker rm -f pg-prueba >/dev/null 2>&1' EXIT; docker run -d --name pg-prueba -e POSTGRES_PASSWORD=prueba -p 127.0.0.1:55432:5432 postgres:16-alpine; until docker exec pg-prueba pg_isready -U postgres; do sleep 1; done"
+        }
+      ],
+      "tags": [
+        "ci-local",
+        "docker-run",
+        "pg_isready",
+        "postgres",
+        "rm",
+        "testing"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "`127.0.0.1:` evita exponer la base a la red. Un puerto distinto de 5432 no choca con un PostgreSQL local. Terminar con `docker stop app-test-pg` y comprobar con `docker ps -a` que no quedó nada. `pg_isready` responde antes de que el servidor termine de inicializarse en el primer arranque; un `sleep 2` extra evita un «connection refused» al primer test. Publicar en `127.0.0.1` y no en `0.0.0.0`: Docker se salta el firewall."
     }
   ]
 }

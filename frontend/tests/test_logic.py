@@ -52,6 +52,11 @@ def test_solo_luffy_es_claro():
         ("claude", "API con curl", "curl -s https://api.anthropic.com/v1/models", "bash"),
         ("vps", "Despliegue", "services:\n  web:\n    image: nginx", "yaml"),
         ("git", "Día a día", "git status -sb", "bash"),
+        ("java", "Compilación y ejecución", "javac -d out $(find src -name '*.java')", "bash"),
+        ("java", "Compilación y ejecución", "public record Punto(int x, int y) {}", "java"),
+        ("java", "Pruebas", "@Test\nvoid suma() {}", "java"),
+        ("java", "Maven", "<dependency>\n  <groupId>org.junit</groupId>\n</dependency>", "xml"),
+        ("java", "Gradle", "plugins {\n  java\n}", "kotlin"),
     ],
 )
 def test_guess_language(cat, section, code, lang):

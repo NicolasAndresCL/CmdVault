@@ -1526,6 +1526,66 @@
         "Software"
       ],
       "notes": "Windows Terminal no expone la consola como `ConsoleWindowClass`: por eso se fuerza conhost. Cerrarla manda `CTRL_CLOSE_EVENT` a todos los procesos pegados a la consola."
+    },
+    {
+      "title": "IP fija, DNS y firewall en Windows 7 con netsh",
+      "command": "netsh interface ipv4 show interfaces\nnetsh interface ipv4 set address 11 static 172.168.168.30 255.255.255.0 172.168.168.1\nnetsh interface ipv4 set dnsservers 11 static 172.168.168.21 primary\nnetsh advfirewall set allprofiles state off",
+      "section": "CMD",
+      "topic": "Redes",
+      "description": "Windows 7 no tiene `New-NetIPAddress` (llegó con Windows 8): la IP fija, el DNS y el firewall se cambian con `netsh` desde un `cmd` como administrador.",
+      "examples": [
+        {
+          "description": "Volver a DHCP",
+          "code": "netsh interface ip set address name=\"Conexión de área local\" dhcp"
+        },
+        {
+          "description": "Reactivar el firewall",
+          "code": "netsh advfirewall set allprofiles state on"
+        }
+      ],
+      "tags": [
+        "advfirewall",
+        "dns",
+        "firewall",
+        "ip-fija",
+        "netsh",
+        "windows-7"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`11` es el `Idx` de `show interfaces`: usar el número en vez del nombre («Conexión de área local», con tilde) acorta lo que hay que escribir cuando la VM no tiene portapapeles. El DNS del cliente debe ser el controlador de dominio para poder unirse."
+    },
+    {
+      "title": "Ver la configuración IP de una interfaz en formato compacto (netsh)",
+      "command": "netsh interface ipv4 show config name=\"LAN\"",
+      "section": "CMD",
+      "topic": "Configuración IP",
+      "description": "Muestra de una sola interfaz si usa DHCP, la IP, la máscara, la puerta de enlace y los DNS. Es más corto que `ipconfig /all`, que lista también los túneles.",
+      "examples": [
+        {
+          "description": "Todas las interfaces",
+          "code": "netsh interface ipv4 show config"
+        },
+        {
+          "description": "Equivalente en PowerShell",
+          "code": "Get-NetIPConfiguration -InterfaceAlias \"LAN\""
+        }
+      ],
+      "tags": [
+        "cmd",
+        "dns",
+        "ipconfig",
+        "netsh",
+        "red"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "`name` es el nombre del adaptador (`Get-NetAdapter`). Sin `name=` muestra todas las interfaces."
     }
   ]
 }

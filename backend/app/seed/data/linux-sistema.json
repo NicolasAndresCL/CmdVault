@@ -128,6 +128,14 @@
         {
           "description": "Matar por nombre exacto",
           "code": "sudo killall -TERM node"
+        },
+        {
+          "description": "Con -f, que no se mate a sí mismo (letra entre corchetes)",
+          "code": "pkill -f \"[X]vfb :77\""
+        },
+        {
+          "description": "Ver si quedó vivo",
+          "code": "pgrep -af \"[X]vfb :77\" || echo \"apagado\""
         }
       ],
       "tags": [
@@ -139,7 +147,7 @@
         "DevOps",
         "SRE"
       ],
-      "notes": "Con -f el patrón se compara con la línea de comando completa: revisa antes con 'pgrep -af' para no matar de más."
+      "notes": "Con -f el patrón se compara con la línea de comando completa: revisa antes con 'pgrep -af' para no matar de más. Con `-f`, `pkill`/`pgrep` buscan en la línea de comandos completa, y la shell que ejecuta el `pkill` contiene el mismo texto: se mata a sí misma (código 143 = SIGTERM). Poner una letra entre corchetes: la regex sigue encontrando el proceso, pero el texto literal ya no coincide consigo mismo."
     },
     {
       "title": "Prioridad de procesos",

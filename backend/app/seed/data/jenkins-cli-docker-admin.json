@@ -21,11 +21,11 @@
         },
         {
           "description": "Probar la autenticación",
-          "code": "java -jar jenkins-cli.jar -s http://localhost:8080/ -auth nicolas:11a2b3c4d5e6f7 who-am-i"
+          "code": "java -jar jenkins-cli.jar -s http://localhost:8080/ -auth <usuario>:11a2b3c4d5e6f7 who-am-i"
         },
         {
           "description": "Usar variables de entorno en vez de flags",
-          "code": "export JENKINS_URL=http://localhost:8080/\nexport JENKINS_USER_ID=nicolas\nexport JENKINS_API_TOKEN=11a2b3c4d5e6f7\njava -jar jenkins-cli.jar who-am-i"
+          "code": "export JENKINS_URL=http://localhost:8080/\nexport JENKINS_USER_ID=<usuario>\nexport JENKINS_API_TOKEN=11a2b3c4d5e6f7\njava -jar jenkins-cli.jar who-am-i"
         },
         {
           "description": "Ver todos los comandos disponibles",
@@ -488,15 +488,19 @@
       "examples": [
         {
           "description": "Build sin parámetros",
-          "code": "curl -fsS -X POST -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/build\""
+          "code": "curl -fsS -X POST -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/build\""
         },
         {
           "description": "Build con parámetros",
-          "code": "curl -fsS -X POST -u nicolas:$JENKINS_TOKEN \\\n  \"$JENKINS_URL/job/api-deploy/buildWithParameters\" \\\n  --data-urlencode ENTORNO=staging --data-urlencode VERSION=1.4.2"
+          "code": "curl -fsS -X POST -u <usuario>:$JENKINS_TOKEN \\\n  \"$JENKINS_URL/job/api-deploy/buildWithParameters\" \\\n  --data-urlencode ENTORNO=staging --data-urlencode VERSION=1.4.2"
         },
         {
           "description": "Job dentro de carpetas",
-          "code": "curl -fsS -X POST -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/job/backend/job/api/job/main/build\""
+          "code": "curl -fsS -X POST -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/job/backend/job/api/job/main/build\""
+        },
+        {
+          "description": "Job con parameters {}: desde el 2.º build solo acepta buildWithParameters (/build da 400)",
+          "code": "curl -s -o /dev/null -w '%{http_code}\\n' -u \"$T\" -X POST \"http://127.0.0.1:8080/job/<job>/buildWithParameters?DEPLOY=false\""
         }
       ],
       "tags": [
@@ -508,7 +512,7 @@
       "roadmap": [
         "DevOps"
       ],
-      "notes": "La respuesta trae la cabecera Location con la URL del elemento en cola (queue/item/N/), útil para seguir el build."
+      "notes": "La respuesta trae la cabecera Location con la URL del elemento en cola (queue/item/N/), útil para seguir el build. Un job cuyo Jenkinsfile declara `parameters {}` solo acepta `buildWithParameters` desde el segundo build: el primero lee el Jenkinsfile y registra los parámetros. 201 = encolado. El mismo `/build` que dio 201 en el build #1 dio 400 en el #2."
     },
     {
       "title": "Consultar builds por REST API",
@@ -519,19 +523,19 @@
       "examples": [
         {
           "description": "Resultado del último build",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/api/json?tree=number,result,duration,timestamp\" | jq"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/api/json?tree=number,result,duration,timestamp\" | jq"
         },
         {
           "description": "Consola en texto plano",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/consoleText\" | tail -50"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/job/api-deploy/lastBuild/consoleText\" | tail -50"
         },
         {
           "description": "Jobs y su estado (color)",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/api/json?tree=jobs[name,color]\" | jq -r '.jobs[] | \"\\(.name)\\t\\(.color)\"'"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/api/json?tree=jobs[name,color]\" | jq -r '.jobs[] | \"\\(.name)\\t\\(.color)\"'"
         },
         {
           "description": "Builds en cola",
-          "code": "curl -fsS -u nicolas:$JENKINS_TOKEN \"$JENKINS_URL/queue/api/json?tree=items[id,why,task[name]]\" | jq"
+          "code": "curl -fsS -u <usuario>:$JENKINS_TOKEN \"$JENKINS_URL/queue/api/json?tree=items[id,why,task[name]]\" | jq"
         }
       ],
       "tags": [
@@ -554,7 +558,7 @@
       "examples": [
         {
           "description": "Obtener crumb y reutilizar la sesión",
-          "code": "CRUMB=$(curl -fsS -c cookies.txt -u nicolas:$JENKINS_PASSWORD \"$JENKINS_URL/crumbIssuer/api/json\" | jq -r '.crumbRequestField + \":\" + .crumb')\ncurl -fsS -b cookies.txt -X POST -u nicolas:$JENKINS_PASSWORD -H \"$CRUMB\" \"$JENKINS_URL/job/api-deploy/build\""
+          "code": "CRUMB=$(curl -fsS -c cookies.txt -u <usuario>:$JENKINS_PASSWORD \"$JENKINS_URL/crumbIssuer/api/json\" | jq -r '.crumbRequestField + \":\" + .crumb')\ncurl -fsS -b cookies.txt -X POST -u <usuario>:$JENKINS_PASSWORD -H \"$CRUMB\" \"$JENKINS_URL/job/api-deploy/build\""
         }
       ],
       "tags": [
@@ -664,15 +668,15 @@
       "examples": [
         {
           "description": "Con la CLI",
-          "code": "java -jar jenkins-cli.jar -s \"$JENKINS_URL\" -auth nicolas:$JENKINS_TOKEN declarative-linter < Jenkinsfile"
+          "code": "java -jar jenkins-cli.jar -s \"$JENKINS_URL\" -auth <usuario>:$JENKINS_TOKEN declarative-linter < Jenkinsfile"
         },
         {
           "description": "Con la REST API",
-          "code": "curl -fsS -X POST -u nicolas:$JENKINS_TOKEN -F \"jenkinsfile=<Jenkinsfile\" \"$JENKINS_URL/pipeline-model-converter/validate\""
+          "code": "curl -fsS -X POST -u <usuario>:$JENKINS_TOKEN -F \"jenkinsfile=<Jenkinsfile\" \"$JENKINS_URL/pipeline-model-converter/validate\""
         },
         {
           "description": "Por SSH (si el servicio SSH de Jenkins está habilitado)",
-          "code": "ssh -p 2222 nicolas@jenkins.ejemplo.cl declarative-linter < Jenkinsfile"
+          "code": "ssh -p 2222 <usuario>@jenkins.ejemplo.cl declarative-linter < Jenkinsfile"
         }
       ],
       "tags": [
@@ -855,6 +859,68 @@
         "DevOps",
         "SRE"
       ]
+    },
+    {
+      "title": "Crear (y borrar) un job de Jenkins por API desde un config.xml",
+      "command": "curl -s -o /dev/null -w '%{http_code}\\n' -u \"$T\" -X POST -H 'Content-Type: application/xml' --data-binary @job.xml \"http://127.0.0.1:8080/createItem?name=<job>\"",
+      "section": "CLI",
+      "topic": "API REST",
+      "description": "Crea un job a partir de su definición XML con un POST autenticado con token de API (sin crumb), y lo borra al terminar. Sirve para jobs desechables de prueba sin tocar la UI.",
+      "examples": [
+        {
+          "description": "Ver el XML de un job existente para usarlo de plantilla",
+          "code": "curl -s -u \"$T\" http://127.0.0.1:8080/job/<job>/config.xml"
+        },
+        {
+          "description": "Borrar el job al terminar (302 = ok)",
+          "code": "curl -s -o /dev/null -w '%{http_code}\\n' -u \"$T\" -X POST http://127.0.0.1:8080/job/<job>/doDelete"
+        }
+      ],
+      "tags": [
+        "api",
+        "config-xml",
+        "createitem",
+        "curl",
+        "jenkins",
+        "job"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Con token de API no hace falta crumb (CSRF): el crumb solo se exige con usuario y contraseña. `--data-binary` respeta los saltos de línea del XML (`-d` los quitaría). `createItem` da 400 si el job ya existe. Un 401 con un token válido puede ser formato: si el archivo guarda `usuario:token`, va entero en `-u \"$T\"`, sin anteponer el usuario otra vez."
+    },
+    {
+      "title": "Probar un Jenkinsfile sobre commits sin pushear (git-daemon en la red de Jenkins)",
+      "command": "MSYS_NO_PATHCONV=1 docker run -d --rm --name repo-gitd --network jenkins_default -v \"$(pwd -W)/gitd:/git:ro\" alpine:3.22 sh -c 'apk add -q git-daemon && git daemon --export-all --base-path=/git --reuseaddr --informative-errors /git'",
+      "section": "Docker",
+      "topic": "Pruebas locales",
+      "description": "Sirve un clon `--bare` del repo con `git daemon` en un contenedor unido a la red de Jenkins, para que un job «Pipeline script from SCM» lo clone como `git://<contenedor>/<repo>.git` sin subir nada a GitHub.",
+      "examples": [
+        {
+          "description": "Preparar el clon bare",
+          "code": "git clone --bare . gitd/<repo>.git"
+        },
+        {
+          "description": "Actualizarlo tras un commit nuevo (sin rehacerlo)",
+          "code": "git push gitd/<repo>.git <rama>"
+        }
+      ],
+      "tags": [
+        "alpine",
+        "bare",
+        "docker",
+        "git-daemon",
+        "jenkins",
+        "pruebas"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`--export-all` evita crear `git-daemon-export-ok` en cada repo. `git://` no tiene autenticación: solo en la red interna de Docker, nunca publicado. Si `docker port jenkins` sale vacío, el controller quedó sin red: `docker compose up -d --force-recreate`. Al terminar: `docker stop repo-gitd`, borrar el job y detener Jenkins."
     }
   ]
 }

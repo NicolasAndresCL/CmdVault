@@ -573,6 +573,35 @@
         "SRE"
       ],
       "notes": "comillas simples en `sh -c '…'`: las variables se expanden **dentro** del contenedor, donde existen. Sin `-t` en `docker exec`, porque con TTY los `\\r` corrompen el dump. El `sudo` solo afecta a `docker exec`: el archivo queda del usuario. En un dump plano cada tabla con datos empieza con `COPY public.<tabla> … FROM stdin;`; si no aparece ninguna, el dump trae solo el esquema. lab-algebra: 41K, tablas `mazos`, `repasos`, `tarjetas`, `usuarios`."
+    },
+    {
+      "title": "Verificar que un respaldo de PostgreSQL se puede leer",
+      "command": "pg_restore --list respaldo.dump > /dev/null",
+      "section": "Backup y restauración",
+      "topic": "pg_restore --list",
+      "description": "Lee el índice (TOC) de un dump en formato custom sin restaurar nada. Si el archivo está truncado o corrupto, falla: sirve para descartar un respaldo malo antes de darlo por bueno.",
+      "examples": [
+        {
+          "description": "Respaldo completo verificable",
+          "code": "pg_dump --format=custom --no-owner --no-privileges --file=r.dump.parcial && pg_restore --list r.dump.parcial >/dev/null && mv r.dump.parcial r.dump"
+        },
+        {
+          "description": "Restaurar todo o nada",
+          "code": "pg_restore --clean --if-exists --no-owner --single-transaction --exit-on-error --dbname=miapp r.dump"
+        }
+      ],
+      "tags": [
+        "pg_dump",
+        "pg_restore",
+        "postgres",
+        "respaldo",
+        "verificacion"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "`--list` prueba que el archivo es legible, no que restaure idéntico: eso solo lo prueba restaurar y comparar. Desde pg_dump 16.10 los dumps llevan `\\restrict <clave aleatoria>`: filtrarlo al comparar esquemas."
     }
   ]
 }

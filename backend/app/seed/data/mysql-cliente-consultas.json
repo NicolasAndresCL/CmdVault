@@ -176,11 +176,15 @@
     },
     {
       "title": "Salida en vertical y en formato batch",
-      "command": "mysql -u root -p -e \"SELECT * FROM usuarios LIMIT 2\\G\"",
+      "command": "mysql -u root -p -E -e \"SELECT * FROM usuarios LIMIT 2\"",
       "section": "Cliente y conexión",
       "topic": "Salida",
       "description": "Terminar la consulta con \\G muestra cada fila en vertical, ideal para tablas anchas. Otras opciones del cliente cambian el formato para scripts.",
       "examples": [
+        {
+          "description": "\\G en -e solo funciona con --commands (MySQL 9.x)",
+          "code": "mysql --commands -u root -p -e \"SELECT * FROM usuarios LIMIT 2\\G\""
+        },
         {
           "description": "Salida sin cabeceras ni bordes, apta para scripts",
           "code": "mysql -u root -p -N -B -e \"SELECT id FROM usuarios\""
@@ -206,7 +210,7 @@
         "SRE",
         "Fullstack"
       ],
-      "notes": "Con \\G no se pone punto y coma extra. -B (batch) escapa tabuladores y saltos de línea, por lo que no es un CSV real: para CSV usa SELECT ... INTO OUTFILE o un script."
+      "notes": "Con \\G no se pone punto y coma extra. -B (batch) escapa tabuladores y saltos de línea, por lo que no es un CSV real: para CSV usa SELECT ... INTO OUTFILE o un script. En MySQL 9.7 `-e \"…\\G\"` da `Unknown command '\\G'` porque `--commands` vale FALSE fuera del modo interactivo. `-E` (`--vertical`) funciona en los dos motores."
     },
     {
       "title": "Comandos internos del cliente mysql",
@@ -1003,6 +1007,236 @@
         "Fullstack"
       ],
       "notes": "CONVERT TO reconstruye la tabla y puede ser lento; hazlo con respaldo previo. Verifica que los índices sobre VARCHAR no superen el límite de 3072 bytes de InnoDB (utf8mb4 usa 4 bytes por carácter)."
+    },
+    {
+      "title": "Cliente `mariadb` 11+ contra un servidor sin TLS: `--skip-ssl`",
+      "command": "mariadb --skip-ssl -h 127.0.0.1 -u root < script.sql",
+      "section": "Cliente y conexión",
+      "topic": "Compatibilidad cliente/servidor",
+      "description": "Desde MariaDB 11 el cliente exige TLS por defecto y falla con `ERROR 2026 ... SSL is required, but the server does not support it` contra servidores sin TLS (MariaDB 10.6 de una imagen limpia). `--skip-ssl` lo apaga para esa conexión. El cliente de MySQL no tiene la opción (usa `--ssl-mode=DISABLED`).",
+      "examples": [
+        {
+          "description": "Detectar el cliente en un script que sirve para los dos",
+          "code": "\"$CLIENTE\" --version | grep -qi mariadb && TLS=\"--skip-ssl\"; \"$CLIENTE\" $TLS -h 127.0.0.1 -u root < script.sql"
+        },
+        {
+          "description": "Equivalente con el cliente de MySQL",
+          "code": "mysql --ssl-mode=DISABLED -h 127.0.0.1 -u root < script.sql"
+        }
+      ],
+      "tags": [
+        "ci",
+        "cliente",
+        "mariadb",
+        "mysql",
+        "ssl",
+        "tls"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "en un script que deba servir con los dos clientes: `\"$CLIENTE\" --version | grep -qi mariadb && TLS=\"--skip-ssl\"`."
+    },
+    {
+      "title": "Ver tiempos y filas afectadas al ejecutar un script con el cliente mysql",
+      "command": "docker exec -i BD_lab_mysql sh -c 'mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" --default-character-set=utf8mb4 -t -vvv mi_base' < consultas.sql",
+      "section": "Cliente y conexión",
+      "topic": "Modo batch y verbosidad",
+      "description": "Ejecuta un script SQL en modo batch dibujando las tablas como en la consola interactiva (`-t`) y, con `-vvv`, repite cada sentencia y muestra `N rows in set (x sec)`, `Query OK, N row affected` y `Rows matched/Changed/Warnings`, que el modo batch normalmente omite.",
+      "examples": [
+        {
+          "description": "Solo la tabla, sin eco ni tiempos",
+          "code": "mysql ... -t mi_base < consultas.sql"
+        },
+        {
+          "description": "Mismo comando en MariaDB",
+          "code": "docker exec -i BD_lab_mariadb sh -c 'mariadb -uroot -p\"$MARIADB_ROOT_PASSWORD\" -t -vvv mi_base' < consultas.sql"
+        }
+      ],
+      "tags": [
+        "batch",
+        "cliente",
+        "docker",
+        "mariadb",
+        "mysql",
+        "verbose"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`-v` repite la sentencia, `-vv` añade el conteo de filas y `-vvv` los tiempos y el resumen de los UPDATE. El `<` es de Git Bash: en PowerShell copiar el archivo con `docker cp` y redirigir dentro del contenedor. Útil para capturas honestas: todo lo que aparece lo imprimió el motor."
+    },
+    {
+      "title": "Leer, modificar y borrar propiedades de una columna JSON en MySQL",
+      "command": "SELECT nombre, JSON_UNQUOTE(JSON_EXTRACT(preferencias_json, '$.canal_contacto')) AS canal FROM duenos;",
+      "section": "Consultas y esquema",
+      "topic": "Funciones JSON",
+      "description": "Extrae una propiedad de un JSON como texto sin comillas y actualiza una propiedad dentro del documento sin reescribirlo entero.",
+      "examples": [
+        {
+          "description": "Primer elemento de un arreglo",
+          "code": "JSON_EXTRACT(ficha, '$.vacunas[0]')"
+        },
+        {
+          "description": "Cambiar un valor (o crearlo)",
+          "code": "UPDATE pacientes SET ficha = JSON_SET(ficha, '$.edad', 3) WHERE paciente_id = 2;"
+        },
+        {
+          "description": "Crear solo si no existe",
+          "code": "JSON_INSERT(prefs, '$.seguro_medico', TRUE)"
+        },
+        {
+          "description": "Agregar al final de un arreglo",
+          "code": "JSON_ARRAY_APPEND(ficha, '$.vacunas', 'Antirrábica')"
+        },
+        {
+          "description": "Borrar una propiedad",
+          "code": "JSON_REMOVE(prefs, '$.idioma')"
+        }
+      ],
+      "tags": [
+        "json",
+        "json_extract",
+        "json_set",
+        "json_unquote",
+        "mariadb",
+        "mysql"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`JSON_EXTRACT` devuelve JSON (`\"WhatsApp\"` con comillas); `JSON_UNQUOTE` lo deja como texto. MySQL tiene el atajo `col->>'$.ruta'`, MariaDB no. `JSON_SET` reemplaza o crea, `JSON_INSERT` solo crea, `JSON_REPLACE` solo reemplaza."
+    },
+    {
+      "title": "Habilitar \\G y source al pasar un .sql con < (mysql --commands)",
+      "command": "docker exec BD_lab_mysql sh -c 'mysql --commands -uroot -p$MYSQL_ROOT_PASSWORD < /tmp/consultas.sql'",
+      "section": "Cliente y conexión",
+      "topic": "Modo batch del cliente",
+      "description": "Activa los comandos locales del cliente mysql (\\G, source, ego) cuando lee un archivo o un -e, donde MySQL 9.7 los desactiva por defecto.",
+      "examples": [
+        {
+          "description": "Salida vertical con -e",
+          "code": "mysql --commands -uroot -p -e \"SHOW CREATE TABLE cursos\\G\""
+        },
+        {
+          "description": "Ver el valor por defecto (commands FALSE)",
+          "code": "mysql --help | grep -E \"^commands\""
+        }
+      ],
+      "tags": [
+        "batch",
+        "cliente",
+        "docker",
+        "mysql"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "Sin `--commands`, MySQL 9.7 responde `ERROR at line N: Unknown command '\\G'.` y `source` da ERROR 1064. En el prompt interactivo (`docker exec -it … mysql`) funcionan sin flag. MariaDB 11.8 no tiene esta restricción. Medido el 2026-11-26."
+    },
+    {
+      "title": "Correr un .sql con errores esperados viendo cada sentencia (--force -t -vvv)",
+      "command": "docker exec BD_lab_mysql sh -c 'mysql -uroot -p$MYSQL_ROOT_PASSWORD --force -t -vvv < /tmp/trampas.sql 2>/tmp/err.txt'",
+      "section": "Cliente y conexión",
+      "topic": "Modo batch del cliente",
+      "description": "Ejecuta un script completo sin detenerse en los errores, dibujando tablas y mostrando cada sentencia con sus filas afectadas.",
+      "examples": [
+        {
+          "description": "MariaDB",
+          "code": "docker exec BD_lab_mariadb sh -c 'mariadb -uroot -p$MARIADB_ROOT_PASSWORD --force -t -vvv < /tmp/trampas.sql'"
+        }
+      ],
+      "tags": [
+        "batch",
+        "depuración",
+        "mariadb",
+        "mysql"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`--force` sigue tras cada ERROR; `-t` dibuja tablas aunque no haya TTY; `-vvv` imprime sentencia, `Query OK, N rows affected` y tiempos. Con `-vvv` MySQL repite los comentarios y los manda como sentencias vacías: para contar errores, separar stderr (`2>err.txt`), no hacer grep de ERROR sobre stdout."
+    },
+    {
+      "title": "Mostrar un DELETE sin WHERE sin perder datos (transacción + ROLLBACK)",
+      "command": "START TRANSACTION; DELETE FROM inscripciones; SELECT COUNT(*) FROM inscripciones; ROLLBACK;",
+      "section": "Consultas y esquema",
+      "topic": "Transacciones",
+      "description": "Ejecuta un DELETE o UPDATE peligroso dentro de una transacción, mira el efecto y lo deshace con ROLLBACK.",
+      "examples": [
+        {
+          "description": "UPDATE masivo de prueba",
+          "code": "START TRANSACTION; UPDATE cursos SET arancel = 0; SELECT COUNT(*) FROM cursos WHERE arancel = 0; ROLLBACK;"
+        }
+      ],
+      "tags": [
+        "delete",
+        "innodb",
+        "mysql",
+        "transacciones"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "Solo con InnoDB. No sirve para `ALTER TABLE`/`DROP`: el DDL hace commit implícito. Medido: 5 filas borradas → 0 → ROLLBACK → 5."
+    },
+    {
+      "title": "Cambiar una FOREIGN KEY existente a ON DELETE CASCADE",
+      "command": "ALTER TABLE libros DROP FOREIGN KEY libros_ibfk_1; ALTER TABLE libros ADD CONSTRAINT fk_libros_autor FOREIGN KEY (autor_id) REFERENCES autores(autor_id) ON DELETE CASCADE;",
+      "section": "Consultas y esquema",
+      "topic": "Integridad referencial",
+      "description": "Quita la FK que creó el motor y la vuelve a crear con ON DELETE CASCADE, para que borrar el padre borre sus hijos.",
+      "examples": [
+        {
+          "description": "Averiguar el nombre de la FK",
+          "code": "SHOW CREATE TABLE libros\\G"
+        }
+      ],
+      "tags": [
+        "alter-table",
+        "cascade",
+        "foreign-key",
+        "mariadb",
+        "mysql"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "El nombre automático es `<tabla>_ibfk_<n>` (igual en MySQL y MariaDB). La cascada se corta en el primer eslabón RESTRICT: si los libros tienen préstamos con FK sin CASCADE, el DELETE del autor sigue dando ERROR 1451. El DELETE informa 1 row affected aunque arrastre más filas."
+    },
+    {
+      "title": "Comprobar claves primarias, AUTO_INCREMENT y nulabilidad desde el catálogo",
+      "command": "SELECT table_name AS tabla, column_name AS columna, is_nullable AS nulo, column_key AS clave, extra AS extra FROM information_schema.columns WHERE table_schema = 'gestion_cursos' AND (column_key = 'PRI' OR is_nullable = 'YES');",
+      "section": "Consultas y esquema",
+      "topic": "Diccionario de datos",
+      "description": "Lista desde information_schema qué columnas son clave primaria, cuáles tienen auto_increment y cuáles aceptan NULL, en toda una base a la vez.",
+      "examples": [
+        {
+          "description": "Solo las PK",
+          "code": "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'gestion_cursos' AND column_key = 'PRI';"
+        }
+      ],
+      "tags": [
+        "information_schema",
+        "mariadb",
+        "mysql",
+        "primary-key"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "Sin alias, MySQL 9.7 devuelve los nombres de columna en mayúsculas (`EXTRA`) y MariaDB en minúsculas: poner `AS` para que la salida sea igual en los dos motores. Equivale a mirar `DESCRIBE` tabla por tabla."
     }
   ]
 }

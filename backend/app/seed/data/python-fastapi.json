@@ -887,6 +887,62 @@
         "Fullstack"
       ],
       "notes": "Para hashear contraseñas usa una librería mantenida como pwdlib o argon2-cffi; passlib está prácticamente sin mantenimiento."
+    },
+    {
+      "title": "Arrancar uvicorn con apagado ordenado y sin su access log",
+      "command": "exec uvicorn miapp.main:crear_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --no-access-log --timeout-graceful-shutdown 30",
+      "section": "FastAPI",
+      "topic": "uvicorn en producción",
+      "description": "Levanta la app con una factory, apaga el access log de texto plano de uvicorn (la app escribe el suyo en JSON) y al recibir SIGTERM espera hasta 30 s a las peticiones en curso.",
+      "examples": [
+        {
+          "description": "En Compose, dar más margen que el apagado antes del SIGKILL",
+          "code": "stop_grace_period: 45s"
+        }
+      ],
+      "tags": [
+        "apagado",
+        "docker",
+        "fastapi",
+        "logs",
+        "uvicorn"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "SRE"
+      ],
+      "notes": "`exec` deja a uvicorn como PID 1 para que reciba el SIGTERM de `docker stop`. Si `stop_grace_period` (10 s por defecto) es menor que `--timeout-graceful-shutdown`, Docker mata el proceso a mitad del apagado. Con `--factory` uvicorn configura sus loggers antes de llamar a la fábrica: ahí se les pueden vaciar los handlers para que pasen al formato JSON."
+    },
+    {
+      "title": "Levantar FastAPI con una factory en vez de un objeto `app` global",
+      "command": "uvicorn miapp.main:crear_app --factory --host 0.0.0.0 --port 8000 --proxy-headers",
+      "section": "FastAPI",
+      "topic": "Arranque de la aplicación",
+      "description": "Uvicorn llama a la función `crear_app()` para obtener la app, en vez de importar un `app = FastAPI()` armado al cargar el módulo. Así importar `main` en los tests no exige `DATABASE_URL` ni abre conexiones, y los tests construyen la app con fakes.",
+      "examples": [
+        {
+          "description": "En el entrypoint de Docker (uvicorn como PID 1)",
+          "code": "exec uvicorn miapp.main:crear_app --factory --host 0.0.0.0 --port 8000 --proxy-headers"
+        },
+        {
+          "description": "En desarrollo con recarga",
+          "code": "uvicorn miapp.main:crear_app --factory --reload"
+        }
+      ],
+      "tags": [
+        "12-factor",
+        "composition-root",
+        "factory",
+        "fastapi",
+        "testing",
+        "uvicorn"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "Sin `--factory`, uvicorn trata `crear_app` como la app ASGI y falla en la primera request. `--proxy-headers` confía en `X-Forwarded-*` del proxy (Traefik). En Docker va con `exec` en el entrypoint para que uvicorn sea PID 1 y reciba el SIGTERM."
     }
   ]
 }

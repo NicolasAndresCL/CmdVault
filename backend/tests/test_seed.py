@@ -97,6 +97,7 @@ def test_seed_real_es_valido():
         "claude",
         "git",
         "terminal",
+        "java",
     }
     assert esperadas <= set(bundles)
     # Cada entorno con volumen real de biblioteca, no un par de comandos de muestra.

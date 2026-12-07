@@ -1043,6 +1043,10 @@
         {
           "description": "Mover el equipo a una OU para recibir GPO de equipo (en el servidor)",
           "code": "Get-ADComputer CLIENTE01 | Move-ADObject -TargetPath \"OU=Informática,$raiz\""
+        },
+        {
+          "description": "Windows 7 (PowerShell 2.0): Add-Computer no tiene -Restart",
+          "code": "Add-Computer -DomainName \"G2.Nicolas\" -Credential \"G2\\Administrador\"; Restart-Computer"
         }
       ],
       "tags": [
@@ -1060,7 +1064,7 @@
         "DevOps",
         "SRE"
       ],
-      "notes": "Reemplazar la X por la IP del docente. Después de reiniciar, iniciar sesión con un usuario de una OU y ejecutar gpupdate /force y gpresult /r. Si los usuarios tienen -LogonWorkstations, solo podrán entrar desde el equipo permitido. Une al dominio y reinicia: probar solo en la VM."
+      "notes": "Reemplazar la X por la IP del docente. Después de reiniciar, iniciar sesión con un usuario de una OU y ejecutar gpupdate /force y gpresult /r. Si los usuarios tienen -LogonWorkstations, solo podrán entrar desde el equipo permitido. Une al dominio y reinicia: probar solo en la VM. En el PowerShell 2.0 de Windows 7, `Add-Computer` existe pero `-Restart` no (Microsoft: «se introdujo en Windows PowerShell 3.0»). Se une y se reinicia aparte. Con `-Restart` en Windows 7 falla con «no se encuentra ningún parámetro»."
     },
     {
       "title": "dcdiag /test:dns: diagnóstico del DNS de un controlador de dominio",
@@ -1450,6 +1454,748 @@
         "SRE"
       ],
       "notes": "GPO: conjunto de configuraciones que AD aplica a usuarios y equipos de un sitio, dominio u OU; se guarda en AD (contenedor) y en SYSVOL (plantilla). Equipo (HKLM, al arrancar) vs usuario (HKCU, al iniciar sesión). Directivas se imponen; preferencias se aplican una vez y el usuario las puede cambiar. LSDOU: Local, Sitio, Dominio, OU; gana la última aplicada (la OU más cercana al objeto). Herencia: la OU recibe las GPO de arriba. Bloquear herencia (en la OU): no recibe las de arriba salvo las Exigidas. Exigido (en el vínculo): no se puede bloquear ni sobrescribir; le gana a Bloquear herencia. Vínculo: la GPO existe una vez y se vincula a varias OU; deshabilitar el vínculo no la borra. Filtrado de seguridad: por defecto Usuarios autentificados; se restringe a un grupo con Leer + Aplicar directiva de grupo. Default Domain Policy: contraseñas, bloqueo y Kerberos, solo valen a nivel de dominio. Default Domain Controllers Policy: derechos de usuario y auditoría de los DC. Actualización: cada 90 min ± 30 en clientes y 5 min en DC."
+    },
+    {
+      "title": "Ejecutar PowerShell dentro de una VM desde el host (guestcontrol)",
+      "command": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" guestcontrol WebNicolas run --exe \"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" --username Administrador --password (Read-Host \"Clave\") -- powershell.exe -NoProfile -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('hostname; Get-NetIPAddress -AddressFamily IPv4')))",
+      "section": "Windows Server",
+      "topic": "Ejecutar comandos en el invitado",
+      "description": "Corre un programa dentro de la VM con un usuario del invitado (requiere Guest Additions). Para PowerShell, el script va codificado en `-EncodedCommand`, porque `guestcontrol` borra los `$variable` del argumento.",
+      "examples": [
+        {
+          "description": "Un ejecutable simple, sin PowerShell",
+          "code": "VBoxManage guestcontrol WebNicolas run --exe \"C:\\Windows\\System32\\hostname.exe\" --username Administrador --password ..."
+        },
+        {
+          "description": "Usuario de dominio",
+          "code": "--username Administrador --domain G2"
+        }
+      ],
+      "tags": [
+        "automatizacion",
+        "encodedcommand",
+        "guestcontrol",
+        "powershell",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`[Text.Encoding]::Unicode` es UTF-16LE, el formato que exige `-EncodedCommand`. Si responde «Error starting guest session (current status is: starting)», Windows aún no termina de arrancar: mirar la pantalla con `controlvm <vm> screenshotpng`. La clave queda en el historial de la consola: solo para laboratorio."
+    },
+    {
+      "title": "Ver la pantalla de una VM sin abrir su ventana",
+      "command": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" controlvm WebNicolas screenshotpng \"$env:TEMP\\pantalla.png\"",
+      "section": "Windows Server",
+      "topic": "Diagnóstico",
+      "description": "Guarda en un PNG lo que muestra en este momento la pantalla de una VM encendida, para saber en qué está sin tocarla.",
+      "examples": [
+        {
+          "description": "Apagado forzado si quedó colgada",
+          "code": "VBoxManage controlvm WebNicolas poweroff"
+        },
+        {
+          "description": "Subir la RAM (con la VM apagada)",
+          "code": "VBoxManage modifyvm WebNicolas --memory 4096"
+        }
+      ],
+      "tags": [
+        "controlvm",
+        "diagnostico",
+        "screenshot",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "la ruta del PNG debe ser absoluta y de Windows. `poweroff` equivale a desenchufar: usarlo solo si la VM no responde, y revisar después los servicios (en un DC, DFS registra 2212 y debe llegar a 2214)."
+    },
+    {
+      "title": "Cambiar los reenviadores del servidor DNS de Windows",
+      "command": "Set-DnsServerForwarder -IPAddress 10.0.0.53, 8.8.8.8, 1.1.1.1",
+      "section": "Windows Server",
+      "topic": "DNS",
+      "description": "Reemplaza la lista completa de reenviadores del servidor DNS, en orden de preferencia: el primero se consulta antes.",
+      "examples": [
+        {
+          "description": "Ver los actuales",
+          "code": "(Get-DnsServerForwarder).IPAddress.IPAddressToString"
+        },
+        {
+          "description": "Comprobar desde el host si la red bloquea DNS públicos",
+          "code": "nslookup www.google.com 8.8.8.8"
+        }
+      ],
+      "tags": [
+        "dns",
+        "dnsserver",
+        "forwarders",
+        "reenviadores",
+        "windows server"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`Add-DnsServerForwarder` agrega al final; `Set-` reemplaza toda la lista. Después, `Clear-DnsServerCache -Force` para no arrastrar fallos guardados."
+    },
+    {
+      "title": "Agregar un enlace (binding) a un sitio de IIS",
+      "command": "New-WebBinding -Name \"www.ejemplo.lab\" -Protocol http -IPAddress 172.168.168.24 -Port 80",
+      "section": "Windows Server",
+      "topic": "IIS: sitios web",
+      "description": "Agrega al sitio un enlace HTTP que responde a la IP sin nombre de host, igual que **Enlaces… → Agregar** en el Administrador de IIS.",
+      "examples": [
+        {
+          "description": "Ver los enlaces",
+          "code": "Get-WebBinding -Name \"www.ejemplo.lab\" | Format-Table protocol, bindingInformation"
+        },
+        {
+          "description": "Enlace para localhost por IPv6 (por ensayar)",
+          "code": "New-WebBinding -Name \"www.ejemplo.lab\" -IPAddress \"[::1]\" -Port 80"
+        },
+        {
+          "description": "Quitar un enlace",
+          "code": "Remove-WebBinding -Name \"www.ejemplo.lab\" -IPAddress \"[::1]\" -Port 80"
+        }
+      ],
+      "tags": [
+        "binding",
+        "enlaces",
+        "iis",
+        "localhost",
+        "webadministration"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "requiere `Import-Module WebAdministration`. `bindingInformation` tiene la forma `IP:puerto:host`; sin `-HostHeader` el host queda vacío y el sitio responde a cualquier nombre que llegue a esa IP."
+    },
+    {
+      "title": "Detener y arrancar sitios de IIS",
+      "command": "Stop-Website -Name \"Default Web Site\"",
+      "section": "Windows Server",
+      "topic": "IIS: sitios web",
+      "description": "Detiene el sitio por defecto de IIS para que el sitio propio tome su lugar, como **Detener** en el menú derecho del Administrador de IIS.",
+      "examples": [
+        {
+          "description": "Arrancar un sitio",
+          "code": "Start-Website -Name \"www.ejemplo.lab\""
+        },
+        {
+          "description": "Ver el estado de todos",
+          "code": "Get-Website | Format-Table Name, State, PhysicalPath"
+        }
+      ],
+      "tags": [
+        "default web site",
+        "iis",
+        "sitios",
+        "webadministration"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "«Reiniciar» en la interfaz equivale a `Stop-Website` seguido de `Start-Website`. Para el FTP es más simple `Restart-Service ftpsvc`."
+    },
+    {
+      "title": "Configurar un sitio FTP con appcmd desde PowerShell",
+      "command": "& \"$env:windir\\system32\\inetsrv\\appcmd.exe\" --% set config \"SitioFTP\" -section:system.ftpServer/security/authorization /+\"[accessType='Allow',roles='Soporte',permissions='Read, Write']\" /commit:apphost",
+      "section": "Windows Server",
+      "topic": "IIS: FTP",
+      "description": "Autoriza a un grupo de AD a leer y escribir en el FTP, con la sintaxis de `appcmd` que documenta Microsoft; `--%` hace que PowerShell pase el resto de la línea sin interpretarlo.",
+      "examples": [
+        {
+          "description": "Activar autenticación básica",
+          "code": "& $appcmd --% set config -section:system.applicationHost/sites /[name='SitioFTP'].ftpServer.security.authentication.basicAuthentication.enabled:\"True\" /commit:apphost"
+        },
+        {
+          "description": "Permitir sin SSL (canal de control)",
+          "code": "& $appcmd --% set config -section:system.applicationHost/sites /[name='SitioFTP'].ftpServer.security.ssl.controlChannelPolicy:\"SslAllow\" /commit:apphost"
+        },
+        {
+          "description": "Ver las reglas",
+          "code": "& $appcmd list config \"SitioFTP\" -section:system.ftpServer/security/authorization"
+        },
+        {
+          "description": "Abrir el FTP sin navegador",
+          "code": "explorer \"ftp://172.168.168.24\""
+        }
+      ],
+      "tags": [
+        "appcmd",
+        "autenticacion",
+        "autorizacion",
+        "ftp",
+        "iis",
+        "ssl",
+        "stop-parsing"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "tras `--%` no se expanden variables: el nombre del sitio va escrito. Además de la regla, el FTP necesita permiso NTFS (`icacls C:\\inetpub\\ftproot /grant \"N62\\Soporte:(OI)(CI)M\"`). Firefox no abre `ftp://` desde la versión 90."
+    },
+    {
+      "title": "Crear un disco virtual y conectarlo a una VM de VirtualBox",
+      "command": "& $vbox createmedium disk --filename \"$dir\\Datos10GB.vdi\" --size 10240 --format VDI\n& $vbox storagectl \"G3Nicolas\" --name \"SATA\" --portcount 4\n& $vbox storageattach \"G3Nicolas\" --storagectl \"SATA\" --port 2 --device 0 --type hdd --medium \"$dir\\Datos10GB.vdi\"",
+      "section": "Windows Server",
+      "topic": "VirtualBox",
+      "description": "Crea un VDI dinámico y lo conecta a un puerto SATA de la VM apagada, sin pasar por la ventana de Almacenamiento.",
+      "examples": [
+        {
+          "description": "Ver qué quedó conectado",
+          "code": "& $vbox showvminfo \"G3Nicolas\" --machinereadable | Select-String '\"SATA-[0-9]+-0\"'"
+        }
+      ],
+      "tags": [
+        "disco",
+        "laboratorio",
+        "sata",
+        "vboxmanage",
+        "vdi",
+        "virtualbox"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`--size` va en MB. La GUI amplía sola los puertos del controlador; por comando hay que subir `--portcount` si los existentes están ocupados."
+    },
+    {
+      "title": "Inicializar y formatear un disco nuevo en una línea",
+      "command": "Initialize-Disk -Number 1 -PartitionStyle GPT\nNew-Partition -DiskNumber 1 -UseMaximumSize -DriveLetter E | Format-Volume -FileSystem NTFS -NewFileSystemLabel \"Datos\" -Confirm:$false",
+      "section": "Windows Server",
+      "topic": "Discos",
+      "description": "Equivalente en terminal de diskmgmt.msc: inicializa un disco RAW en GPT, crea la partición con letra y la formatea en NTFS.",
+      "examples": [
+        {
+          "description": "Identificar el disco antes de tocarlo",
+          "code": "Get-Disk"
+        },
+        {
+          "description": "Ponerlo en línea si aparece Offline",
+          "code": "Set-Disk -Number 1 -IsOffline $false"
+        }
+      ],
+      "tags": [
+        "format-volume",
+        "get-disk",
+        "initialize-disk",
+        "new-partition",
+        "ntfs"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Mirar siempre `Get-Disk` antes: el número varía y el disco del sistema no se toca. FSRM solo funciona sobre NTFS."
+    },
+    {
+      "title": "Programar una copia de seguridad en un disco dedicado",
+      "command": "Install-WindowsFeature Windows-Server-Backup -IncludeManagementTools\n$pol = New-WBPolicy\nAdd-WBVolume -Policy $pol -Volume (Get-WBVolume -VolumePath \"E:\")\n$dest = New-WBBackupTarget -Disk (Get-WBDisk | Where-Object DiskNumber -eq 2) -Label \"Copias\"\nAdd-WBBackupTarget -Policy $pol -Target $dest -Force\nSet-WBSchedule -Policy $pol -Schedule 21:00\nSet-WBPolicy -Policy $pol -Force",
+      "section": "Windows Server",
+      "topic": "Copia de seguridad",
+      "description": "Instala Windows Server Backup y arma una política con qué respaldar, dónde y cuándo; al final la activa con Set-WBPolicy.",
+      "examples": [
+        {
+          "description": "Equivalente clásico en cmd",
+          "code": "wbadmin enable backup -addtarget:{ID-DEL-DISCO} -include:E: -schedule:21:00 -quiet"
+        }
+      ],
+      "tags": [
+        "disco-dedicado",
+        "respaldo",
+        "wbadmin",
+        "wbpolicy",
+        "windows-server-backup"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "El disco de destino se formatea y pierde su contenido: revisar antes qué disco quedó seleccionado. Get-WBDisk solo lista discos en línea. Respaldar solo E: no incluye Active Directory; eso pide Add-WBSystemState y un destino más grande."
+    },
+    {
+      "title": "Ejecutar una copia ahora, comprobarla y restaurar un archivo",
+      "command": "Start-WBBackup -Policy (Get-WBPolicy)\nGet-WBJob -Previous 1\n$copia = Get-WBBackupSet | Sort-Object BackupTime | Select-Object -Last 1\nStart-WBFileRecovery -BackupSet $copia -SourcePath \"E:\\Datos\\prueba.txt\" -Force",
+      "section": "Windows Server",
+      "topic": "Copia de seguridad",
+      "description": "Lanza una copia con la política activa, revisa su resultado y prueba la restauración de un archivo desde la copia más reciente.",
+      "examples": [
+        {
+          "description": "Ver última copia, próxima copia y cantidad de versiones",
+          "code": "Get-WBSummary"
+        }
+      ],
+      "tags": [
+        "get-wbjob",
+        "get-wbsummary",
+        "restauracion",
+        "start-wbbackup",
+        "start-wbfilerecovery"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`HResult : 0` significa éxito. Los ejemplos de Microsoft para Start-WBFileRecovery usan nombres de parámetro que no calzan con su propia sintaxis; validar con `Get-Help Start-WBFileRecovery -Parameter *`."
+    },
+    {
+      "title": "Instalar FSRM y crear una cuota",
+      "command": "Install-WindowsFeature FS-Resource-Manager -IncludeManagementTools\nGet-Service SrmSvc\nNew-FsrmQuota -Path \"E:\\Datos\" -Size 100MB -Description \"Cuota de prueba\"",
+      "section": "Windows Server",
+      "topic": "FSRM",
+      "description": "Instala el Administrador de recursos del servidor de archivos, comprueba su servicio y aplica una cuota estricta a una carpeta.",
+      "examples": [
+        {
+          "description": "Ver la cuota",
+          "code": "Get-FsrmQuota -Path \"E:\\Datos\""
+        },
+        {
+          "description": "Quitarla",
+          "code": "Remove-FsrmQuota -Path \"E:\\Datos\" -Confirm:$false"
+        }
+      ],
+      "tags": [
+        "cuota",
+        "fs-resource-manager",
+        "fsrm",
+        "new-fsrmquota",
+        "srmsvc"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Sin `-SoftLimit` el límite es estricto: impide guardar al llegar al tope. FSRM solo admite volúmenes NTFS."
+    },
+    {
+      "title": "Clonar una VM de VirtualBox desde una instantánea",
+      "command": "& $vbox clonevm \"G3Nicolas\" --snapshot \"base-eva3\" --name \"WebNicolas\" --mode machine --register",
+      "section": "Windows Server",
+      "topic": "VirtualBox",
+      "description": "Crea una VM independiente desde un estado guardado, sin modificar la VM de origen ni lo hecho después de esa instantánea.",
+      "examples": [
+        {
+          "description": "Conectar el clon a su propia red",
+          "code": "& $vbox modifyvm \"WebNicolas\" --nic1 natnetwork --nat-network1 Eva4"
+        }
+      ],
+      "tags": [
+        "clonevm",
+        "instantanea",
+        "laboratorio",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`--mode machine` copia solo ese estado. El clon comparte SID de máquina con el origen: mantenerlos en redes separadas."
+    },
+    {
+      "title": "Sitio web de IIS con usuario y clave",
+      "command": "Install-WindowsFeature Web-Server,Web-Basic-Auth,Web-Mgmt-Console,Web-Scripting-Tools -IncludeManagementTools\nNew-Website -Name \"SitioWeb\" -Port 80 -HostHeader \"www.dominio\" -PhysicalPath \"C:\\inetpub\\SitioWeb\"\nSet-WebConfigurationProperty -PSPath \"MACHINE/WEBROOT/APPHOST\" -Location \"SitioWeb\" -Filter \"system.webServer/security/authentication/anonymousAuthentication\" -Name enabled -Value $false\nSet-WebConfigurationProperty -PSPath \"MACHINE/WEBROOT/APPHOST\" -Location \"SitioWeb\" -Filter \"system.webServer/security/authentication/basicAuthentication\" -Name enabled -Value $true",
+      "section": "Windows Server",
+      "topic": "IIS",
+      "description": "Instala IIS con autenticación básica, crea un sitio por nombre de host y exige credenciales, apagando el acceso anónimo.",
+      "examples": [
+        {
+          "description": "Probar con credenciales",
+          "code": "(Invoke-WebRequest \"http://www.dominio\" -UseBasicParsing -Credential $cred).StatusCode"
+        }
+      ],
+      "tags": [
+        "basic-auth",
+        "iis",
+        "new-website",
+        "set-webconfigurationproperty",
+        "webadministration"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Esas secciones vienen bloqueadas por sitio: se escribe en APPHOST con `-Location`. La carpeta debe existir antes. Sin HTTPS, Básica envía la clave sin cifrar."
+    },
+    {
+      "title": "Sitio FTP de IIS con usuario y clave",
+      "command": "New-WebFtpSite -Name \"SitioFTP\" -Port 21 -PhysicalPath \"C:\\inetpub\\SitioFTP\" -Force\nSet-ItemProperty \"IIS:\\Sites\\SitioFTP\" -Name ftpServer.security.authentication.basicAuthentication.enabled -Value $true\nAdd-WebConfiguration \"/system.ftpServer/security/authorization\" -PSPath \"IIS:\\\" -Location \"SitioFTP\" -Value @{accessType=\"Allow\"; users=\"DOMINIO\\ftpuser\"; permissions=\"Read,Write\"}\nSet-ItemProperty \"IIS:\\Sites\\SitioFTP\" -Name ftpServer.security.ssl.controlChannelPolicy -Value 0\nSet-ItemProperty \"IIS:\\Sites\\SitioFTP\" -Name ftpServer.security.ssl.dataChannelPolicy -Value 0",
+      "section": "Windows Server",
+      "topic": "FTP",
+      "description": "Crea un sitio FTP en IIS con autenticación básica, autoriza a un usuario y permite conexiones sin certificado.",
+      "examples": [
+        {
+          "description": "Probar a mano",
+          "code": "ftp localhost"
+        }
+      ],
+      "tags": [
+        "autorizacion",
+        "ftp",
+        "iis",
+        "new-webftpsite",
+        "ssl"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Por defecto se exige SSL; sin certificado el cliente sería rechazado. Hace falta la regla de autorización y también el permiso NTFS. En un DC se inicia sesión como `NETBIOS\\usuario`."
+    },
+    {
+      "title": "Programar la copia de seguridad de una carpeta en un disco dedicado",
+      "command": "$pol = New-WBPolicy\nAdd-WBFileSpec -Policy $pol -FileSpec (New-WBFileSpec -FileSpec \"C:\\Respaldo\")\nSet-WBSchedule -Policy $pol -Schedule 01:00\n$disco = Get-WBDisk | Where-Object DiskNumber -eq (Get-Partition -DriveLetter O).DiskNumber\nAdd-WBBackupTarget -Policy $pol -Target (New-WBBackupTarget -Disk $disco -Label \"Copias\") -Force\nSet-WBPolicy -Policy $pol -Force",
+      "section": "Windows Server",
+      "topic": "Copias de seguridad",
+      "description": "Equivale al asistente «Programar copia de seguridad → Personalizada»: respalda una carpeta (no un volumen) cada día a la 1:00 en un disco dedicado, que se busca por su letra para no adivinar el número.",
+      "examples": [
+        {
+          "description": "Dos copias al día",
+          "code": "Set-WBSchedule -Policy $pol -Schedule 12:00,00:00"
+        },
+        {
+          "description": "Solo la carpeta, sin subcarpetas",
+          "code": "New-WBFileSpec -FileSpec \"C:\\Respaldo\" -NonRecursive"
+        },
+        {
+          "description": "Ver la política activa",
+          "code": "Get-WBPolicy"
+        }
+      ],
+      "tags": [
+        "disco-dedicado",
+        "new-wbfilespec",
+        "set-wbschedule",
+        "wbadmin",
+        "windows-server-backup"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Revisar `$disco` antes de `Add-WBBackupTarget`: el disco dedicado se formatea y pierde su letra (desaparece del Explorador). La copia programada solo corre si el servidor está encendido a esa hora."
+    },
+    {
+      "title": "FSRM: filtro de archivos activo con plantilla, sin depender del idioma",
+      "command": "$grupos = Get-FsrmFileGroup | Where-Object { $_.IncludePattern -contains \"*.mp3\" -or $_.IncludePattern -contains \"*.pst\" -or $_.IncludePattern -contains \"*.txt\" -or $_.IncludePattern -contains \"*.exe\" }\nNew-FsrmFileScreenTemplate -Name \"Filtro Usuarios\" -IncludeGroup $grupos.Name -Active\nNew-FsrmFileScreen -Path \"X:\\\" -Template \"Filtro Usuarios\"",
+      "section": "Windows Server",
+      "topic": "FSRM",
+      "description": "Toma los grupos de archivos por una extensión que contienen (los nombres cambian con el idioma de Windows), guarda una plantilla de filtrado activo y la aplica a un volumen.",
+      "examples": [
+        {
+          "description": "Ver los grupos y sus extensiones",
+          "code": "Get-FsrmFileGroup | Select-Object Name, IncludePattern"
+        },
+        {
+          "description": "Ver el filtro aplicado",
+          "code": "Get-FsrmFileScreen | Select-Object Path, Active, Template, IncludeGroup"
+        },
+        {
+          "description": "Filtro pasivo (solo avisa)",
+          "code": "New-FsrmFileScreen -Path \"X:\\\" -IncludeGroup $grupos.Name -Active:$false"
+        }
+      ],
+      "tags": [
+        "file-screen",
+        "fsrm",
+        "get-fsrmfilegroup",
+        "new-fsrmfilescreen",
+        "plantilla"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`-Active` bloquea; el pasivo solo registra. La página de Microsoft se contradice sobre el valor por defecto, por eso va explícito. Los filtros y las cuotas también se aplican al administrador."
+    },
+    {
+      "title": "FSRM: cuota automática para cada carpeta de usuario",
+      "command": "New-FsrmQuotaTemplate -Name \"150 MB por usuario\" -Size 150MB\nNew-FsrmAutoQuota -Path \"X:\\Usuarios\" -Template \"150 MB por usuario\"",
+      "section": "Windows Server",
+      "topic": "FSRM",
+      "description": "Crea una plantilla de 150 MB y la aplica como cuota automática a la carpeta que contiene las de los usuarios: cada subcarpeta (actual o futura) recibe su propia cuota.",
+      "examples": [
+        {
+          "description": "Cuota simple (total) sobre el volumen",
+          "code": "New-FsrmQuota -Path \"X:\\\" -Size 150MB"
+        },
+        {
+          "description": "Ver las cuotas creadas por la automática",
+          "code": "Get-FsrmQuota | Select-Object Path, Size, Usage"
+        }
+      ],
+      "tags": [
+        "cuota",
+        "fsrm",
+        "home-folder",
+        "new-fsrmautoquota",
+        "new-fsrmquotatemplate"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "En la interfaz es «Crear cuota → Aplicar plantilla automáticamente y crear cuotas en subcarpetas nuevas y existentes»."
+    },
+    {
+      "title": "Carpeta particular de un usuario: recurso propio + perfil de AD",
+      "command": "New-Item -Path \"X:\\Usuarios\\urrhh\" -ItemType Directory\nNew-SmbShare -Name \"urrhh\" -Path \"X:\\Usuarios\\urrhh\" -FullAccess \"G2\\urrhh\"\nSet-ADUser -Identity \"urrhh\" -HomeDrive \"T:\" -HomeDirectory \"\\\\WebNicolas\\urrhh\"",
+      "section": "Windows Server",
+      "topic": "Active Directory",
+      "description": "Crea la carpeta del usuario, la comparte solo para él con control total y la asigna como carpeta particular en su perfil de AD: al iniciar sesión, el cliente conecta la letra T: sola.",
+      "examples": [
+        {
+          "description": "Comprobar el recurso",
+          "code": "Get-SmbShareAccess -Name \"urrhh\""
+        },
+        {
+          "description": "Comprobar el perfil",
+          "code": "Get-ADUser urrhh -Properties HomeDrive, HomeDirectory"
+        },
+        {
+          "description": "En el cliente, ya como el usuario",
+          "code": "net use"
+        }
+      ],
+      "tags": [
+        "carpeta-particular",
+        "home-folder",
+        "homedirectory",
+        "homedrive",
+        "new-smbshare",
+        "set-aduser"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`-HomeDrive` exige una letra mayúscula con los dos puntos (`T:`). La consola gráfica crea la carpeta y le da permisos; `Set-ADUser` no, por eso la carpeta se crea antes."
+    },
+    {
+      "title": "Activar el portapapeles de una VM de VirtualBox (Guest Additions)",
+      "command": "& $vbox modifyvm \"Windows7\" --clipboard-mode bidirectional --drag-and-drop bidirectional\n& $vbox storageattach \"Windows7\" --storagectl \"SATA\" --port 1 --device 0 --type dvddrive --medium \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxGuestAdditions.iso\" --forceunmount\n& $vbox guestproperty enumerate \"Windows7\" | Select-String 'GuestAdd/Version'",
+      "section": "Windows Server",
+      "topic": "VirtualBox",
+      "description": "Activa el portapapeles y el arrastrar y soltar en los dos sentidos, monta el ISO de Guest Additions en la VM encendida y, tras instalarlas dentro (`d:\\VBoxWindowsAdditions.exe`), comprueba desde el host que corren.",
+      "examples": [
+        {
+          "description": "Ver el nivel de las Guest Additions",
+          "code": "& $vbox showvminfo \"Windows7\" --machinereadable | Select-String GuestAdditionsRunLevel"
+        },
+        {
+          "description": "Probar VM → host: copiar en la VM (Ctrl + C) y leer en el host",
+          "code": "Set-Clipboard \"vacio\"; <# Ctrl + C en la VM #> Get-Clipboard"
+        }
+      ],
+      "tags": [
+        "clipboard",
+        "guest-additions",
+        "guestproperty",
+        "portapapeles",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`RunLevel=3` significa que la integración de escritorio (portapapeles) está activa. El portapapeles solo funciona con las Guest Additions instaladas dentro de la VM; `modifyvm` solo lo permite. Para probar VM → host: vaciar el portapapeles del host con `Set-Clipboard \"vacio\"`, copiar en la VM y leer con `Get-Clipboard`."
+    },
+    {
+      "title": "Renombrar un controlador de dominio con netdom",
+      "command": "netdom computername WebNicolas.G2.Nicolas /add:NicolasTomas5.G2.Nicolas\nnetdom computername WebNicolas.G2.Nicolas /makeprimary:NicolasTomas5.G2.Nicolas\nshutdown /r /t 0\nnetdom computername NicolasTomas5.G2.Nicolas /remove:WebNicolas.G2.Nicolas",
+      "section": "Windows Server",
+      "topic": "Active Directory",
+      "description": "Renombra un controlador de dominio sin romper el dominio: agrega el nombre nuevo como alternativo, lo hace principal, reinicia y retira el viejo. Después hay que borrar el registro A viejo del DNS.",
+      "examples": [
+        {
+          "description": "Ver los nombres del equipo",
+          "code": "netdom computername NicolasTomas5.G2.Nicolas /enumerate"
+        },
+        {
+          "description": "Borrar el A viejo",
+          "code": "Get-DnsServerResourceRecord -ZoneName G2.Nicolas -Name webnicolas -RRType A | Remove-DnsServerResourceRecord -ZoneName G2.Nicolas -Force"
+        }
+      ],
+      "tags": [
+        "computername",
+        "controlador-de-dominio",
+        "dns",
+        "netdom",
+        "renombrar"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "Entre `/makeprimary` y el reinicio el DC no autentica. El SOA y los NS de las zonas se actualizan solos tras el reinicio."
+    },
+    {
+      "title": "Enviar teclas a una VM de VirtualBox desde el host (Win+R y texto)",
+      "command": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" controlvm WebNicolas keyboardputscancode e0 5b 13 93 e0 db",
+      "section": "Windows Server",
+      "topic": "Automatizar la consola de la VM",
+      "description": "`keyboardputscancode` manda códigos de tecla de bajo nivel (pulsar y soltar, conjunto 1) y `keyboardputstring` escribe un texto. Combinados abren el diálogo Ejecutar y lanzan un programa como si alguien estuviera frente a la VM.",
+      "examples": [
+        {
+          "description": "Escribir el nombre del programa",
+          "code": "& $vbox controlvm WebNicolas keyboardputstring \"notepad\""
+        },
+        {
+          "description": "Enter",
+          "code": "& $vbox controlvm WebNicolas keyboardputscancode 1c 9c"
+        },
+        {
+          "description": "Ctrl+Alt+Supr",
+          "code": "& $vbox controlvm WebNicolas keyboardputscancode 1d 38 e0 53 e0 d3 b8 9d"
+        }
+      ],
+      "tags": [
+        "keyboardputscancode",
+        "keyboardputstring",
+        "scancode",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "`e0 5b` es Win pulsado, `13`/`93` la R pulsada/soltada y `e0 db` suelta Win. `keyboardputstring` asume teclado de EE. UU.: en una VM con teclado español `:` y `/` salen cambiados, así que conviene escribir solo letras, números y puntos."
+    },
+    {
+      "title": "Cambiar la resolución de la pantalla de una VM desde el host",
+      "command": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" controlvm WebNicolas setvideomodehint 1280 800 32",
+      "section": "Windows Server",
+      "topic": "Pantalla de la VM",
+      "description": "Le pide a las Guest Additions que cambien la resolución del invitado sin entrar a la configuración de pantalla de Windows.",
+      "examples": [
+        {
+          "description": "Resolución Full HD",
+          "code": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" controlvm WebNicolas setvideomodehint 1920 1080 32"
+        },
+        {
+          "description": "Ver la resolución actual que informa la VM",
+          "code": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" showvminfo WebNicolas --machinereadable | Select-String VideoMode"
+        }
+      ],
+      "tags": [
+        "guest-additions",
+        "resolucion",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "Requiere Guest Additions. Los números son ancho, alto y bits de color."
+    },
+    {
+      "title": "Comprobar con dsget que un usuario está en un grupo y que su clave no expira",
+      "command": "dsget user \"CN=Usuario RRHH,OU=RRHH,OU=USPersonal,DC=G2,DC=Nicolas\" -samid -pwdneverexpires -canchpwd -memberof",
+      "section": "Windows Server",
+      "topic": "Usuarios y grupos",
+      "description": "`dsget user -memberof` lista los grupos del usuario y `-pwdneverexpires` dice si la contraseña nunca expira. Funcionan en `cmd`, sin el módulo de PowerShell.",
+      "examples": [
+        {
+          "description": "Miembros de un grupo",
+          "code": "dsget group \"CN=RRHH,OU=RRHH,OU=USPersonal,DC=G2,DC=Nicolas\" -members"
+        },
+        {
+          "description": "OU y sub-OU",
+          "code": "dsquery ou \"OU=USPersonal,DC=G2,DC=Nicolas\""
+        }
+      ],
+      "tags": [
+        "active-directory",
+        "cmd",
+        "dsget",
+        "dsquery",
+        "grupos"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "Equivalentes en PowerShell: `Get-ADUser urrhh -Properties MemberOf,PasswordNeverExpires` y `Get-ADGroupMember RRHH`."
+    },
+    {
+      "title": "Crear una zona DNS inversa a partir de la red",
+      "command": "Add-DnsServerPrimaryZone -NetworkId \"172.168.168.0/24\" -ReplicationScope Domain",
+      "section": "Windows Server",
+      "topic": "Zonas",
+      "description": "Con `-NetworkId` el cmdlet arma solo el nombre `168.168.172.in-addr.arpa`. `-ReplicationScope Domain` la deja integrada en AD.",
+      "examples": [
+        {
+          "description": "Puntero para la .21",
+          "code": "Add-DnsServerResourceRecordPtr -ZoneName \"168.168.172.in-addr.arpa\" -Name \"21\" -PtrDomainName \"www.ejemplo.lab\""
+        }
+      ],
+      "tags": [
+        "dns",
+        "dnsserver",
+        "powershell",
+        "ptr",
+        "zona-inversa"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "En un DC, el propio servidor registra su PTR al hacer `ipconfig /registerdns`."
+    },
+    {
+      "title": "Instantánea de una VM encendida",
+      "command": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" snapshot WebNicolas take \"eva4-rendida\" --description \"Eva4 rendida\" --live",
+      "section": "Windows Server",
+      "topic": "Instantáneas",
+      "description": "`--live` toma la instantánea sin pausar la VM durante toda la operación. Guarda disco y memoria, así que al restaurarla la VM vuelve encendida y con las ventanas abiertas.",
+      "examples": [
+        {
+          "description": "Listar las instantáneas",
+          "code": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" snapshot WebNicolas list"
+        },
+        {
+          "description": "Restaurar una (con la VM apagada)",
+          "code": "& \"C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe\" snapshot WebNicolas restore \"eva4-rendida\""
+        }
+      ],
+      "tags": [
+        "live",
+        "snapshot",
+        "vboxmanage",
+        "virtualbox"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "Con 4 GB de RAM tardó más de 5 minutos, porque guarda la memoria. Con la VM apagada es casi instantáneo."
     }
   ]
 }

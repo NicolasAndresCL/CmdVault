@@ -4,6 +4,43 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.3.0] — 7 de diciembre de 2026
+
+### Agregado
+- **Entorno nuevo: Java** (45 comandos, 7 secciones: Instalación y versiones · Compilación y ejecución ·
+  Empaquetado · Maven · Gradle · Pruebas · Diagnóstico de la JVM). JDK con winget, SDKMAN y apt/dnf,
+  `JAVA_HOME`, `javac`/`java`/source launcher/JShell/`javap`, memoria de la JVM en contenedores, `jar`,
+  `jdeps` + `jlink` (runtime mínimo) y `jpackage`, Maven (wrapper, árbol de dependencias, `versions`,
+  multimódulo, pom efectivo), Gradle, JUnit 5 con y sin build tool, JaCoCo y diagnóstico en producción
+  (`jps`, `jcmd`, thread dump, heap dump, `jstat`, logs de GC, Java Flight Recorder, `keytool`). Seis de
+  ellos vienen de la bandeja (Ant de NetBeans, surefire, `jar xf`, `-Dstdout.encoding`, `javac -Xlint`, Maven
+  en Docker).
+- Resaltado del entorno Java en la UI: código fuente como `java`, `pom.xml` como `xml` y `build.gradle.kts`
+  como `kotlin` (`frontend/app/langs.py`).
+- **Cuarto lote de la bandeja** (131 entradas anotadas entre el 23 de octubre y el 5 de diciembre: 64 en
+  «Pendientes» y 67 que otras sesiones dejaron por error al final de «Importados»):
+  **120 comandos nuevos**, 3 fusionados como ejemplos de otro nuevo, **7 que enriquecen comandos existentes**
+  y 1 descartado (script personal). Con el entorno Java, el total pasa de 1.619 a **1.778 comandos** y de
+  4.345 a **4.676 ejemplos**.
+  - Windows (+38): laboratorio de Windows Server (IIS con bindings y FTP, reenviadores y zona inversa de DNS,
+    Windows Server Backup, FSRM con cuotas automáticas y filtros, carpetas particulares en AD, `netdom`,
+    `dsget`), VirtualBox desde el host (`guestcontrol`, capturas, teclas, resolución, clonado, instantáneas,
+    portapapeles), inventario de RAM y del equipo, discos `.vhdx` de WSL, Chrome headless (capturas y DOM) y
+    liberar puertos.
+  - Git (+18): `gh api` para checks, rulesets y reglas de rama, comentarios de revisión, cuerpo del PR desde
+    archivo, PRs apilados (`--onto`, cambiar la base), logs de Actions, `fetch --prune`, `--unset-upstream`,
+    `filter-branch --msg-filter` y copia limpia con `ls-files -co --exclude-standard`.
+  - Docker (+14), Python (+12: Jupyter, pytest sin `addopts`, `py -0`, wheels, uvicorn con factory),
+    MySQL (+10: `--commands`, `--force -t -vvv`, JSON, FK en cascada, MariaDB 11 y TLS), Terminal (+7: yt-dlp,
+    ffmpeg/ffprobe, `bash -n`, `${V:?}`), Linux (+6), Kubernetes (+2: k3s en Docker), PostgreSQL (+2),
+    Jenkins (+2), Servidores web (+2) y VPS (+1: `promtool test rules`).
+
+### Corregido
+- «Salida en vertical y en formato batch» (MySQL): el comando usaba `-e "…\G"`, que en MySQL 9.x falla
+  con `Unknown command '\G'`; ahora usa `-E` y el ejemplo con `\G` lleva `--commands`.
+- Jenkins (`jenkins-cli-docker-admin.json`): las 11 apariciones de `nicolas` como usuario de ejemplo (`-u`, `-auth`,
+  `JENKINS_USER_ID`, `ssh`) pasan a `<usuario>`, como el resto del seed.
+
 ## [1.2.2] — 28 de octubre de 2026
 
 ### Agregado

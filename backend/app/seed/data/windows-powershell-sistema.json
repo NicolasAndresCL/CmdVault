@@ -1196,6 +1196,233 @@
         "Software"
       ],
       "notes": "`Open(ruta, ConfirmConversions, ReadOnly)`: el tercer `$true` abre en solo lectura. `17` = `wdFormatPDF`. El `finally { $w.Quit() }` evita dejar procesos `WINWORD.EXE` colgados. Ejecutarlo directo en PowerShell; envolverlo en `-ExecutionPolicy Bypass` es innecesario y el modo auto lo bloquea."
+    },
+    {
+      "title": "Exportar una presentación de PowerPoint a PDF sin abrir la ventana (COM)",
+      "command": "$p = New-Object -ComObject PowerPoint.Application; $q = $p.Presentations.Open(\"C:\\ruta\\deck.pptx\", $true, $false, $false); $q.SaveAs(\"C:\\ruta\\deck.pdf\", 32); $q.Close(); $p.Quit()",
+      "section": "PowerShell",
+      "topic": "COM",
+      "description": "Abre un `.pptx` en PowerPoint de forma invisible y lo guarda como PDF con el mismo motor que verá quien reciba el archivo. Útil cuando no hay LibreOffice.",
+      "examples": [
+        {
+          "description": "El equivalente para Word (17 = PDF)",
+          "code": "$w = New-Object -ComObject Word.Application; $d = $w.Documents.Open(\"C:\\ruta\\doc.docx\", $false, $true); $d.SaveAs([ref]\"C:\\ruta\\doc.pdf\", [ref]17); $d.Close([ref]$false); $w.Quit()"
+        }
+      ],
+      "tags": [
+        "com",
+        "exportar",
+        "office",
+        "pdf",
+        "powerpoint",
+        "powershell"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "Los tres booleanos de `Open` son: solo lectura, sin título y **sin ventana** (`WithWindow`). `32` es `ppSaveAsPDF`. Las rutas deben ser absolutas: COM no conoce el directorio actual de PowerShell. Si el script se corta antes de `Quit()`, queda un `POWERPNT.EXE` colgado en el Administrador de tareas. Para exportar **páginas de notas** no sirve: `ExportAsFixedFormat` con `OutputType` (5) falla desde PowerShell 5.1 con error de tipos."
+    },
+    {
+      "title": "Instalar ffmpeg en Windows con winget",
+      "command": "winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements --silent",
+      "section": "PowerShell",
+      "topic": "Instalación de herramientas",
+      "description": "Instala la compilación completa de ffmpeg (ffmpeg, ffprobe, ffplay) sin asistente y deja los alias en el PATH del usuario.",
+      "examples": [
+        {
+          "description": "Comprobar la instalación",
+          "code": "ffmpeg -version"
+        },
+        {
+          "description": "Actualizarlo después",
+          "code": "winget upgrade --id Gyan.FFmpeg -e"
+        }
+      ],
+      "tags": [
+        "ffmpeg",
+        "ffprobe",
+        "instalacion",
+        "video",
+        "winget"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "DevOps"
+      ],
+      "notes": "`--id ... -e` exige coincidencia exacta del identificador (sin `-e`, winget puede elegir otro paquete con nombre parecido). Los alias quedan en `%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\`: una terminal abierta antes de instalar no los ve hasta reiniciarla; mientras tanto, usar la ruta completa."
+    },
+    {
+      "title": "Ver módulos de RAM, ranuras libres y máximo soportado",
+      "command": "Get-CimInstance Win32_PhysicalMemory | Select-Object DeviceLocator, @{n='GB';e={$_.Capacity/1GB}}, ConfiguredClockSpeed, Manufacturer, PartNumber; Get-CimInstance Win32_PhysicalMemoryArray | Select-Object MemoryDevices, @{n='MaxGB';e={$_.MaxCapacityEx/1MB}}; Get-CimInstance Win32_PageFileUsage | Select-Object Name, AllocatedBaseSize, CurrentUsage, PeakUsage",
+      "section": "PowerShell",
+      "topic": "Inventario de memoria física",
+      "description": "Lista cada módulo (capacidad, velocidad, fabricante, part number), cuántas ranuras tiene la placa y el máximo que acepta, y el uso del archivo de paginación.",
+      "examples": [
+        {
+          "description": "Solo la capacidad total instalada",
+          "code": "(Get-CimInstance Win32_PhysicalMemory | Measure-Object Capacity -Sum).Sum / 1GB"
+        },
+        {
+          "description": "Ranuras de la placa y máximo soportado",
+          "code": "Get-CimInstance Win32_PhysicalMemoryArray | Select-Object MemoryDevices, @{n='MaxGB';e={$_.MaxCapacityEx/1MB}}"
+        }
+      ],
+      "tags": [
+        "cim",
+        "ddr5",
+        "hardware",
+        "pagefile",
+        "ram",
+        "ranuras"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "Si `MemoryDevices` es igual al número de módulos listados, no hay ranuras libres: ampliar implica reemplazar los dos. `MaxCapacityEx` viene en KB (de ahí `/1MB` para obtener GB). El `PartNumber` sirve para comprar un par compatible."
+    },
+    {
+      "title": "Encontrar el disco virtual (.vhdx) de cada distro WSL",
+      "command": "Get-ChildItem HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss | ForEach-Object { $p = Get-ItemProperty $_.PSPath; $b = $p.BasePath -replace '^\\\\\\?\\',''; Get-ChildItem $b -Filter *.vhdx -ErrorAction SilentlyContinue | ForEach-Object { \"{0,-16} {1,8:N1} GB  {2}\" -f $p.DistributionName, ($_.Length/1GB), $_.FullName } }",
+      "section": "PowerShell",
+      "topic": "Dónde vive cada distro WSL",
+      "description": "Lee del registro la carpeta de cada distro y mide su `.vhdx`, sin recorrer todo `AppData` (que tarda minutos).",
+      "examples": [
+        {
+          "description": "Listar las distros y su estado",
+          "code": "wsl -l -v"
+        },
+        {
+          "description": "Disco de datos de Docker Desktop (no figura en Lxss)",
+          "code": "Get-Item \"$env:LOCALAPPDATA\\Docker\\wsl\\disk\\docker_data.vhdx\" | Select-Object FullName, @{n='GB';e={$_.Length/1GB}}"
+        }
+      ],
+      "tags": [
+        "disco",
+        "docker-desktop",
+        "registro",
+        "vhdx",
+        "wsl"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ],
+      "notes": "Docker Desktop guarda imágenes y volúmenes en un segundo disco (`Docker\\wsl\\disk\\docker_data.vhdx`) que no figura en `Lxss`: revisarlo aparte. Un `.vhdx` no se encoge solo al borrar imágenes; hace falta compactarlo."
+    },
+    {
+      "title": "Saber el modelo comercial exacto del notebook",
+      "command": "Get-CimInstance Win32_ComputerSystemProduct | Select-Object Name, Version, IdentifyingNumber; Get-CimInstance Win32_BIOS | Select-Object SMBIOSBIOSVersion, ReleaseDate",
+      "section": "PowerShell",
+      "topic": "Identificar el equipo para buscar su ficha técnica",
+      "description": "Muestra el nombre comercial (p. ej. «IdeaPad Slim 5 14IRH10»), el tipo de máquina y la versión de BIOS, que son los datos que piden el soporte del fabricante y su ficha de especificaciones.",
+      "examples": [
+        {
+          "description": "Solo el modelo comercial",
+          "code": "(Get-CimInstance Win32_ComputerSystemProduct).Version"
+        },
+        {
+          "description": "Versión de BIOS y fecha",
+          "code": "Get-CimInstance Win32_BIOS | Select-Object SMBIOSBIOSVersion, ReleaseDate"
+        }
+      ],
+      "tags": [
+        "bios",
+        "cim",
+        "hardware",
+        "lenovo",
+        "modelo",
+        "psref"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "SRE"
+      ],
+      "notes": "En Lenovo, `Version` es el nombre comercial y `Name` el tipo de máquina. `IdentifyingNumber` es el número de serie, que no se publica. El máximo de RAM que declara el SMBIOS (`Win32_PhysicalMemoryArray`) puede ser mayor que el validado por el fabricante: en este equipo el SMBIOS dice 64 GB y la ficha PSREF, 32 GB."
+    },
+    {
+      "title": "Captura de pantalla de una web con Chrome headless (también apps con JS/websocket)",
+      "command": "Start-Process -FilePath \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" -ArgumentList @('--headless=new','--disable-gpu','--hide-scrollbars','--window-size=1440,900','--virtual-time-budget=6000','--screenshot=C:\\temp\\captura.png','http://127.0.0.1:8080/') -Wait -NoNewWindow",
+      "section": "PowerShell",
+      "topic": "Capturas automáticas",
+      "description": "Abre la URL sin ventana, deja que la página corra su JavaScript hasta 6 s de tiempo virtual y guarda un PNG del tamaño indicado. `Start-Process -Wait` espera a que Chrome termine antes de seguir.",
+      "examples": [
+        {
+          "description": "Captura con Chrome headless esperando tiempo real (vistas que cargan datos después del primer render)",
+          "code": "Start-Process -FilePath \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" -ArgumentList @('--headless=new','--disable-gpu','--window-size=1400,1100','--timeout=6000','--screenshot=C:\\temp\\captura.png','http://127.0.0.1:8080/postulaciones') -Wait -WindowStyle Hidden"
+        }
+      ],
+      "tags": [
+        "chrome",
+        "headless",
+        "nicegui",
+        "screenshot",
+        "verificacion-visual"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Fullstack",
+        "Software"
+      ],
+      "notes": "Sin `--virtual-time-budget`, apps que renderizan por websocket (NiceGUI, Streamlit) salen en blanco. Llamado directo desde Git Bash, Chrome vuelve antes de escribir el archivo. Un aviso de «conexión perdida» en la captura es artefacto del headless. Con `--virtual-time-budget`, una vista NiceGUI que hace `await cliente.listar()` y luego pinta sale vacía (solo el menú): el tiempo virtual no espera el mensaje del websocket. Para descartar que sea un bug propio, se compara con una vista que ya funcionaba (`/embudo` también salía vacía). Desde Git Bash, la ruta con espacios de `chrome.exe` falla en silencio: usar `Start-Process` en PowerShell."
+    },
+    {
+      "title": "Detener lo que escucha en uno o varios puertos",
+      "command": "Get-NetTCPConnection -LocalPort 8091,8092 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -Confirm:$false }",
+      "section": "PowerShell",
+      "topic": "Liberar puertos",
+      "description": "Busca los procesos que tienen esos puertos en estado `Listen` y los termina. `-LocalPort` acepta una lista separada por comas; `-ErrorAction SilentlyContinue` evita el error cuando ningún puerto está ocupado; `-Confirm:$false` no pide confirmación.",
+      "examples": [
+        {
+          "description": "Ver antes qué proceso tiene el puerto",
+          "code": "Get-NetTCPConnection -LocalPort 8091 -State Listen | ForEach-Object { Get-Process -Id $_.OwningProcess }"
+        },
+        {
+          "description": "Un solo puerto",
+          "code": "Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"
+        }
+      ],
+      "tags": [
+        "get-nettcpconnection",
+        "powershell",
+        "procesos",
+        "puertos",
+        "stop-process"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE",
+        "Software"
+      ],
+      "notes": "Mira antes qué proceso es (`Get-Process -Id …`): si el puerto lo publica Docker Desktop, el dueño es `com.docker.backend` y matarlo tumba todos los contenedores. Para eso se usa `docker compose down`."
+    },
+    {
+      "title": "Leer el DOM ya renderizado de una página con Chrome headless",
+      "command": "Start-Process -FilePath \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" -ArgumentList @('--headless=new','--disable-gpu','--timeout=8000','--dump-dom','http://127.0.0.1:8080/panel') -Wait -WindowStyle Hidden -RedirectStandardOutput C:\\temp\\dom.html",
+      "section": "PowerShell",
+      "topic": "Diagnóstico de front-end sin navegador visible",
+      "description": "Carga la página, deja correr su JavaScript y escribe en la salida estándar el HTML resultante (no el que mandó el servidor). Sirve para buscar si un texto llegó a dibujarse sin abrir un navegador.",
+      "examples": [
+        {
+          "description": "¿Se dibujó la tarjeta?",
+          "code": "Select-String -Path C:\\temp\\dom.html -Pattern \"Esta semana\""
+        }
+      ],
+      "tags": [
+        "chrome",
+        "debugging",
+        "dump-dom",
+        "headless",
+        "nicegui"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Fullstack",
+        "Software"
+      ],
+      "notes": "Una página de prueba local (`file://`) no puede importar módulos JS de `http://127.0.0.1` por CORS: sale en blanco sin error visible. Para diagnosticar una vista vacía, bisectar quitando piezas y capturando la PRIMERA carga tras reiniciar el servidor."
     }
   ]
 }
