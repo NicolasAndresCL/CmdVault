@@ -50,6 +50,9 @@ jobs:
       # Terraform fmt/validate, tflint, Trivy y ansible-lint en contenedores fijados: el mismo
       # script que usan el Jenkinsfile y scripts/verificar.sh.
       - run: ./scripts/lint-iac.sh
+        env:
+          # tflint --init autenticado (5.000 pedidos/hora) en vez de 60 por IP compartida del runner.
+          GITHUB_TOKEN: ${{ github.token }}
 
   test-backend:
     name: Tests backend (SQLite)

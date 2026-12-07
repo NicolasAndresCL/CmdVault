@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Cambiado
+- Dependencias del backend (FastAPI 0.165, uvicorn 0.55, SQLAlchemy 2.1.9, psycopg 3.3.9, pydantic 2.14.4,
+  httpx 0.29, pytest 9.2, ruff 0.17.6) y del frontend (**NiceGUI 4.1**, httpx 0.29, pydantic-settings 2.16.4),
+  PRs #16 y #15 de Dependabot. Revisados los cambios incompatibles de NiceGUI 4.0: el frontend ya trata el
+  `ui.input` vacío con `.value or …` y no usa `run.io_bound`.
+
+### Corregido
+- CI: `tflint --init` fallaba al azar con `403 API rate limit exceeded` (pedidos sin token a la API de GitHub
+  desde la IP compartida del runner, visto en el PR #14). `lint-iac.sh` pasa `GITHUB_TOKEN` al contenedor y el
+  job IaC le da el token del workflow.
+
 ## [1.3.0] — 7 de diciembre de 2026
 
 ### Agregado

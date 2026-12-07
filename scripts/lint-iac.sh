@@ -34,7 +34,10 @@ docker run --rm "${M_TF[@]}" -w "$TF_W" "$TF_IMG" -chdir=envs/prod init -backend
 docker run --rm "${M_TF[@]}" -w "$TF_W" "$TF_IMG" -chdir=envs/prod validate
 
 paso "tflint"
-docker run --rm "${M_TF[@]}" -w "$TF_W" --entrypoint sh "$TFLINT_IMG" \
+# `tflint --init` consulta la API de GitHub para bajar el plugin de AWS. Sin token, el límite es de
+# 60 pedidos/hora por IP, compartido en los runners de GitHub Actions (403 "API rate limit exceeded",
+# PR #14). `-e GITHUB_TOKEN` lo pasa al contenedor solo si existe en el entorno (el CI lo define).
+docker run --rm "${M_TF[@]}" -w "$TF_W" -e GITHUB_TOKEN --entrypoint sh "$TFLINT_IMG" \
   -c "tflint --init --config $TF_W/.tflint.hcl >/dev/null && tflint --recursive --config $TF_W/.tflint.hcl"
 
 paso "trivy config (HIGH/CRITICAL)"
