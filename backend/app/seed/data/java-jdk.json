@@ -1,0 +1,882 @@
+{
+  "category": {
+    "slug": "java",
+    "name": "Java",
+    "icon": "coffee",
+    "order": 19,
+    "description": "El JDK desde la terminal: instalar y elegir versión, compilar y ejecutar sin IDE, empaquetar (jar, jlink, jpackage), Maven, Gradle, pruebas con JUnit y diagnóstico de la JVM en producción."
+  },
+  "commands": [
+    {
+      "title": "Instalar un JDK LTS (Temurin) en Windows con winget",
+      "command": "winget install --id EclipseAdoptium.Temurin.25.JDK -e",
+      "section": "Instalación y versiones",
+      "topic": "Instalar el JDK",
+      "description": "Instala el JDK 25 (LTS) de Eclipse Temurin sin descargar instaladores a mano; deja `java` y `javac` en el PATH y define JAVA_HOME.",
+      "examples": [
+        {
+          "description": "Ver qué JDK hay disponibles en winget",
+          "code": "winget search Temurin"
+        },
+        {
+          "description": "Instalar el LTS anterior en paralelo",
+          "code": "winget install --id EclipseAdoptium.Temurin.21.JDK -e"
+        },
+        {
+          "description": "Comprobar en una consola NUEVA",
+          "code": "java -version; javac -version"
+        }
+      ],
+      "tags": [
+        "java",
+        "jdk",
+        "winget",
+        "temurin",
+        "windows"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "El PATH nuevo solo lo ven las consolas abiertas después de instalar. Con varios JDK, gana el primero del PATH: revisar con `where.exe java`."
+    },
+    {
+      "title": "Instalar y cambiar de JDK con SDKMAN (Linux, macOS, WSL)",
+      "command": "sdk install java 25-tem",
+      "section": "Instalación y versiones",
+      "topic": "Instalar el JDK",
+      "description": "SDKMAN instala varias versiones del JDK (y Maven/Gradle) en el home del usuario y cambia entre ellas sin tocar el sistema ni usar sudo.",
+      "examples": [
+        {
+          "description": "Instalar SDKMAN",
+          "code": "curl -s \"https://get.sdkman.io\" | bash && source \"$HOME/.sdkman/bin/sdkman-init.sh\""
+        },
+        {
+          "description": "Ver las versiones disponibles",
+          "code": "sdk list java"
+        },
+        {
+          "description": "Usar otra versión solo en esta terminal",
+          "code": "sdk use java 21-tem"
+        },
+        {
+          "description": "Fijar la versión del proyecto en .sdkmanrc",
+          "code": "sdk env init && sdk env"
+        }
+      ],
+      "tags": [
+        "java",
+        "jdk",
+        "sdkman",
+        "linux",
+        "wsl"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Instalar el JDK desde los repositorios de Ubuntu o AlmaLinux",
+      "command": "sudo apt install -y openjdk-21-jdk-headless",
+      "section": "Instalación y versiones",
+      "topic": "Instalar el JDK",
+      "description": "Instala el OpenJDK del sistema; la variante `-headless` omite AWT/Swing y es la adecuada para servidores y contenedores.",
+      "examples": [
+        {
+          "description": "AlmaLinux / RHEL",
+          "code": "sudo dnf install -y java-21-openjdk-devel"
+        },
+        {
+          "description": "Solo el runtime para ejecutar un jar",
+          "code": "sudo apt install -y openjdk-21-jre-headless"
+        }
+      ],
+      "tags": [
+        "java",
+        "jdk",
+        "apt",
+        "dnf",
+        "linux"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "El paquete `-jre` no trae `javac` ni `jcmd`: para diagnosticar en producción hace falta el JDK (o al menos `jcmd`)."
+    },
+    {
+      "title": "Elegir la versión de Java activa en Linux",
+      "command": "sudo update-alternatives --config java",
+      "section": "Instalación y versiones",
+      "topic": "Versiones",
+      "description": "Muestra los JDK instalados por el gestor de paquetes y deja elegir cuál responde a `java`; repetir con `javac` para el compilador.",
+      "examples": [
+        {
+          "description": "Ver a qué binario apunta realmente java",
+          "code": "readlink -f \"$(command -v java)\""
+        },
+        {
+          "description": "Cambiar también el compilador",
+          "code": "sudo update-alternatives --config javac"
+        }
+      ],
+      "tags": [
+        "java",
+        "update-alternatives",
+        "linux",
+        "versiones"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "En AlmaLinux el comando es `alternatives --config java`. Cambiar `java` no cambia JAVA_HOME: Maven y Gradle usan JAVA_HOME."
+    },
+    {
+      "title": "Ver la versión de Java, el JAVA_HOME y las propiedades de la JVM",
+      "command": "java -XshowSettings:properties -version",
+      "section": "Instalación y versiones",
+      "topic": "Versiones",
+      "description": "Imprime todas las propiedades del sistema de la JVM (java.home, file.encoding, stdout.encoding, user.dir…) junto con la versión: el primer paso cuando algo «funciona en mi máquina».",
+      "examples": [
+        {
+          "description": "Solo la versión (va a stderr)",
+          "code": "java -version 2>&1 | head -1"
+        },
+        {
+          "description": "Ver el JAVA_HOME en PowerShell",
+          "code": "$env:JAVA_HOME; Get-Command java | Select-Object Source"
+        },
+        {
+          "description": "Ver los ajustes de memoria efectivos",
+          "code": "java -XshowSettings:vm -version"
+        }
+      ],
+      "tags": [
+        "java",
+        "jvm",
+        "versiones",
+        "java_home",
+        "diagnostico"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Definir JAVA_HOME de forma permanente en Windows",
+      "command": "[Environment]::SetEnvironmentVariable('JAVA_HOME', 'C:\\Program Files\\Eclipse Adoptium\\jdk-25', 'User')",
+      "section": "Instalación y versiones",
+      "topic": "Versiones",
+      "description": "Guarda JAVA_HOME en las variables del usuario; Maven, Gradle y los IDE lo leen para elegir el JDK aunque haya varios instalados.",
+      "examples": [
+        {
+          "description": "Ver dónde quedó instalado cada JDK",
+          "code": "Get-ChildItem 'C:\\Program Files\\Eclipse Adoptium'"
+        },
+        {
+          "description": "Solo para la consola actual",
+          "code": "$env:JAVA_HOME = 'C:\\Program Files\\Eclipse Adoptium\\jdk-21'; $env:Path = \"$env:JAVA_HOME\\bin;$env:Path\""
+        }
+      ],
+      "tags": [
+        "java",
+        "java_home",
+        "powershell",
+        "windows",
+        "variables"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "Las consolas ya abiertas no ven el cambio: abrir una nueva. `setx` también sirve pero trunca valores de más de 1024 caracteres (peligroso con el PATH)."
+    },
+    {
+      "title": "Compilar un proyecto sin IDE con javac",
+      "command": "javac -d out -encoding UTF-8 $(find src -name '*.java')",
+      "section": "Compilación y ejecución",
+      "topic": "javac",
+      "description": "Compila todas las fuentes de `src` y deja los `.class` en `out` respetando los paquetes. `-encoding UTF-8` evita que las tildes del código fuente se rompan en Windows.",
+      "examples": [
+        {
+          "description": "Con dependencias (jars) en el classpath",
+          "code": "javac -d out -cp 'lib/*' $(find src -name '*.java')"
+        },
+        {
+          "description": "PowerShell: pasar la lista de fuentes en un archivo",
+          "code": "Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName | Set-Content -Encoding ascii fuentes.txt; javac -d out -encoding UTF-8 '@fuentes.txt'"
+        },
+        {
+          "description": "Apuntar a una versión de Java más antigua",
+          "code": "javac --release 17 -d out $(find src -name '*.java')"
+        }
+      ],
+      "tags": [
+        "java",
+        "javac",
+        "compilacion",
+        "classpath"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`--release N` compila contra la API de esa versión (no solo el bytecode): detecta si usaste un método que no existe en Java N. `-source/-target` no lo detectan."
+    },
+    {
+      "title": "Ejecutar una clase con su classpath",
+      "command": "java -cp out cl.ejemplo.app.Main",
+      "section": "Compilación y ejecución",
+      "topic": "Ejecución",
+      "description": "Arranca la JVM con `out` como classpath y ejecuta el `main` de la clase indicada (con su nombre de paquete completo).",
+      "examples": [
+        {
+          "description": "Con jars de dependencias (separador ':' en Linux)",
+          "code": "java -cp 'out:lib/*' cl.ejemplo.app.Main"
+        },
+        {
+          "description": "En Windows el separador es ';'",
+          "code": "java -cp \"out;lib/*\" cl.ejemplo.app.Main"
+        },
+        {
+          "description": "Pasar argumentos al programa",
+          "code": "java -cp out cl.ejemplo.app.Main --entrada datos.csv"
+        }
+      ],
+      "tags": [
+        "java",
+        "classpath",
+        "ejecucion"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`Error: Could not find or load main class` casi siempre es classpath mal armado o nombre sin paquete. El comodín `lib/*` va entre comillas para que no lo expanda la shell."
+    },
+    {
+      "title": "Ejecutar un archivo .java sin compilarlo antes (source launcher)",
+      "command": "java Hola.java",
+      "section": "Compilación y ejecución",
+      "topic": "Ejecución",
+      "description": "Desde Java 11 la JVM compila en memoria y ejecuta un programa de un archivo; desde Java 22 también programas de varios archivos del mismo directorio. Ideal para scripts y pruebas rápidas.",
+      "examples": [
+        {
+          "description": "Con argumentos",
+          "code": "java Hola.java Nicolás"
+        },
+        {
+          "description": "Script ejecutable con shebang (Linux)",
+          "code": "printf '#!/usr/bin/java --source 25\\n' | cat - Hola.java > hola && chmod +x hola && ./hola"
+        }
+      ],
+      "tags": [
+        "java",
+        "source-launcher",
+        "scripting"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "Con shebang el archivo NO puede terminar en `.java` y se indica `--source N`."
+    },
+    {
+      "title": "Probar código Java en una consola interactiva (JShell)",
+      "command": "jshell",
+      "section": "Compilación y ejecución",
+      "topic": "JShell",
+      "description": "REPL de Java: evalúa expresiones, declara variables y métodos y muestra el resultado al instante, sin clase ni `main`.",
+      "examples": [
+        {
+          "description": "Cargar jars para probar una librería",
+          "code": "jshell --class-path 'lib/*'"
+        },
+        {
+          "description": "Ejecutar un script de JShell y salir",
+          "code": "jshell --execute-script pruebas.jsh"
+        },
+        {
+          "description": "Comandos útiles dentro de jshell",
+          "code": "/vars\n/methods\n/imports\n/exit"
+        }
+      ],
+      "tags": [
+        "java",
+        "jshell",
+        "repl"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ver la firma y el bytecode de una clase compilada (javap)",
+      "command": "javap -p -c -cp out cl.ejemplo.app.Main",
+      "section": "Compilación y ejecución",
+      "topic": "javap",
+      "description": "Desensambla un `.class`: `-p` muestra también los miembros privados y `-c` el bytecode. Sirve para ver qué generó realmente el compilador (records, lambdas, switch).",
+      "examples": [
+        {
+          "description": "Ver la versión de bytecode con la que se compiló",
+          "code": "javap -v -cp out cl.ejemplo.app.Main | grep 'major version'"
+        },
+        {
+          "description": "Inspeccionar una clase dentro de un jar",
+          "code": "javap -cp app.jar cl.ejemplo.app.Main"
+        }
+      ],
+      "tags": [
+        "java",
+        "javap",
+        "bytecode"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`major version`: 61 = Java 17, 65 = Java 21, 69 = Java 25. `UnsupportedClassVersionError` significa que se compiló con un JDK más nuevo que el que ejecuta."
+    },
+    {
+      "title": "Ajustar la memoria de la JVM al arrancar",
+      "command": "java -Xms256m -Xmx1g -jar app.jar",
+      "section": "Compilación y ejecución",
+      "topic": "Ejecución",
+      "description": "Fija el heap inicial y máximo. En contenedores conviene usar porcentajes de la memoria del contenedor en vez de valores fijos.",
+      "examples": [
+        {
+          "description": "En contenedor: 75 % del límite de memoria",
+          "code": "java -XX:MaxRAMPercentage=75 -jar app.jar"
+        },
+        {
+          "description": "Volcar el heap si se queda sin memoria",
+          "code": "java -Xmx512m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp -jar app.jar"
+        },
+        {
+          "description": "Por variable de entorno (la leen todas las JVM)",
+          "code": "JAVA_TOOL_OPTIONS='-XX:MaxRAMPercentage=75' java -jar app.jar"
+        }
+      ],
+      "tags": [
+        "java",
+        "jvm",
+        "memoria",
+        "heap",
+        "docker"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ],
+      "notes": "Desde Java 10 la JVM respeta los límites de cgroups del contenedor. Sin `MaxRAMPercentage`, el heap por defecto es solo el 25 % de la memoria disponible."
+    },
+    {
+      "title": "Crear un jar ejecutable con la herramienta jar",
+      "command": "jar --create --file app.jar --main-class cl.ejemplo.app.Main -C out .",
+      "section": "Empaquetado",
+      "topic": "jar",
+      "description": "Empaqueta las clases de `out` y escribe el `Main-Class` en el manifiesto, para ejecutarlo luego con `java -jar app.jar`.",
+      "examples": [
+        {
+          "description": "Ejecutarlo",
+          "code": "java -jar app.jar"
+        },
+        {
+          "description": "Forma corta equivalente",
+          "code": "jar cfe app.jar cl.ejemplo.app.Main -C out ."
+        },
+        {
+          "description": "Incluir también recursos (properties, imágenes)",
+          "code": "jar --create --file app.jar --main-class cl.ejemplo.app.Main -C out . -C resources ."
+        }
+      ],
+      "tags": [
+        "java",
+        "jar",
+        "empaquetado",
+        "manifest"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`java -jar` IGNORA `-cp`: las dependencias deben ir en el `Class-Path` del manifiesto o dentro de un fat jar (Maven Shade, Gradle Shadow)."
+    },
+    {
+      "title": "Ver el contenido y el manifiesto de un jar",
+      "command": "jar --list --file app.jar",
+      "section": "Empaquetado",
+      "topic": "jar",
+      "description": "Lista los archivos de un jar sin descomprimirlo; sirve para confirmar que trae las clases y recursos esperados.",
+      "examples": [
+        {
+          "description": "Leer el MANIFEST.MF sin extraer",
+          "code": "unzip -p app.jar META-INF/MANIFEST.MF"
+        },
+        {
+          "description": "Buscar una clase entre muchos jars",
+          "code": "for j in lib/*.jar; do jar tf \"$j\" | grep -q 'org/postgresql/Driver' && echo \"$j\"; done"
+        }
+      ],
+      "tags": [
+        "java",
+        "jar",
+        "manifest",
+        "inspeccion"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ver de qué módulos del JDK depende una aplicación (jdeps)",
+      "command": "jdeps --print-module-deps --ignore-missing-deps app.jar",
+      "section": "Empaquetado",
+      "topic": "Dependencias",
+      "description": "Analiza el bytecode y lista los módulos del JDK que usa la app (`java.base,java.sql,…`): es la entrada para armar un runtime mínimo con jlink.",
+      "examples": [
+        {
+          "description": "Resumen por paquete",
+          "code": "jdeps -summary app.jar"
+        },
+        {
+          "description": "Detectar uso de APIs internas del JDK",
+          "code": "jdeps --jdk-internals app.jar"
+        }
+      ],
+      "tags": [
+        "java",
+        "jdeps",
+        "modulos",
+        "jlink"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Crear un runtime de Java mínimo con jlink",
+      "command": "jlink --add-modules java.base,java.sql --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output runtime",
+      "section": "Empaquetado",
+      "topic": "jlink",
+      "description": "Genera una carpeta con una JVM que solo contiene los módulos indicados (decenas de MB en vez de cientos). Base de imágenes Docker pequeñas.",
+      "examples": [
+        {
+          "description": "Usar los módulos que detecta jdeps",
+          "code": "jlink --add-modules \"$(jdeps --print-module-deps --ignore-missing-deps app.jar)\" --strip-debug --no-man-pages --no-header-files --output runtime"
+        },
+        {
+          "description": "Ejecutar la app con ese runtime",
+          "code": "./runtime/bin/java -jar app.jar"
+        }
+      ],
+      "tags": [
+        "java",
+        "jlink",
+        "docker",
+        "imagen-minima"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "DevOps",
+        "Software"
+      ],
+      "notes": "El runtime es específico del SO y la arquitectura donde se generó: en un Dockerfile multi-stage, generarlo en una etapa con la misma base que la imagen final."
+    },
+    {
+      "title": "Generar un instalador nativo de la aplicación (jpackage)",
+      "command": "jpackage --input target --main-jar app.jar --name MiApp --app-version 1.0.0 --type msi --win-shortcut --win-menu",
+      "section": "Empaquetado",
+      "topic": "jpackage",
+      "description": "Crea un instalador nativo (msi/exe en Windows, deb/rpm en Linux, dmg/pkg en macOS) que incluye su propio runtime: el usuario no necesita Java instalado.",
+      "examples": [
+        {
+          "description": "Imagen de app sin instalador (carpeta portable)",
+          "code": "jpackage --input target --main-jar app.jar --name MiApp --type app-image"
+        },
+        {
+          "description": "Paquete .deb en Linux",
+          "code": "jpackage --input target --main-jar app.jar --name miapp --app-version 1.0.0 --type deb"
+        }
+      ],
+      "tags": [
+        "java",
+        "jpackage",
+        "instalador",
+        "msi",
+        "distribucion"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "Para `msi`/`exe` en Windows hace falta WiX Toolset instalado. Se empaqueta en cada SO destino: jpackage no hace cross-compile."
+    },
+    {
+      "title": "Listar las JVM en ejecución (jps)",
+      "command": "jps -lv",
+      "section": "Diagnóstico de la JVM",
+      "topic": "Procesos",
+      "description": "Muestra el PID de cada proceso Java del usuario con su clase principal o jar (`-l`) y los flags de la JVM (`-v`): el punto de partida antes de `jcmd` o `jstack`.",
+      "examples": [
+        {
+          "description": "Equivalente con jcmd",
+          "code": "jcmd -l"
+        },
+        {
+          "description": "Dentro de un contenedor (la JVM suele ser el PID 1)",
+          "code": "docker exec <contenedor> jcmd 1 VM.version"
+        }
+      ],
+      "tags": [
+        "java",
+        "jps",
+        "jvm",
+        "procesos",
+        "diagnostico"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ],
+      "notes": "Solo ve las JVM del mismo usuario. Si la app corre como otro usuario: `sudo -u <usuario> jps -l`."
+    },
+    {
+      "title": "Diagnosticar una JVM en vivo con jcmd",
+      "command": "jcmd <pid> help",
+      "section": "Diagnóstico de la JVM",
+      "topic": "jcmd",
+      "description": "Navaja suiza del JDK: envía comandos de diagnóstico a una JVM en marcha sin reiniciarla (flags, propiedades, hilos, heap, GC, JFR).",
+      "examples": [
+        {
+          "description": "Flags efectivos de la JVM",
+          "code": "jcmd <pid> VM.flags"
+        },
+        {
+          "description": "Propiedades del sistema (encoding, versión, rutas)",
+          "code": "jcmd <pid> VM.system_properties"
+        },
+        {
+          "description": "Resumen del uso del heap",
+          "code": "jcmd <pid> GC.heap_info"
+        },
+        {
+          "description": "Uso de memoria nativa (requiere -XX:NativeMemoryTracking=summary)",
+          "code": "jcmd <pid> VM.native_memory summary"
+        }
+      ],
+      "tags": [
+        "java",
+        "jcmd",
+        "jvm",
+        "diagnostico",
+        "produccion"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Volcar los hilos de una JVM colgada (thread dump)",
+      "command": "jcmd <pid> Thread.print > hilos.txt",
+      "section": "Diagnóstico de la JVM",
+      "topic": "Hilos",
+      "description": "Guarda el estado y la pila de cada hilo: muestra en qué línea está cada uno, qué locks tiene y si hay deadlocks. Se toman 2–3 volcados separados por unos segundos para comparar.",
+      "examples": [
+        {
+          "description": "Con jstack",
+          "code": "jstack -l <pid> > hilos-$(date +%H%M%S).txt"
+        },
+        {
+          "description": "Tres volcados seguidos",
+          "code": "for i in 1 2 3; do jcmd <pid> Thread.print > hilos-$i.txt; sleep 5; done"
+        },
+        {
+          "description": "Buscar deadlocks detectados por la JVM",
+          "code": "grep -A20 'Found one Java-level deadlock' hilos.txt"
+        }
+      ],
+      "tags": [
+        "java",
+        "jstack",
+        "thread-dump",
+        "deadlock",
+        "diagnostico"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ],
+      "notes": "Un hilo que aparece en la misma línea en los tres volcados está bloqueado o en un bucle. Sin JDK en el contenedor: `kill -3 <pid>` imprime el volcado en la salida estándar de la JVM."
+    },
+    {
+      "title": "Volcar el heap de una JVM para buscar una fuga de memoria",
+      "command": "jcmd <pid> GC.heap_dump /tmp/heap.hprof",
+      "section": "Diagnóstico de la JVM",
+      "topic": "Memoria",
+      "description": "Escribe un volcado del heap en formato HPROF para analizarlo con Eclipse MAT o VisualVM (qué objetos ocupan memoria y quién los retiene).",
+      "examples": [
+        {
+          "description": "Histograma rápido de clases (sin archivo enorme)",
+          "code": "jcmd <pid> GC.class_histogram | head -25"
+        },
+        {
+          "description": "Con jmap, solo objetos vivos",
+          "code": "jmap -dump:live,format=b,file=/tmp/heap.hprof <pid>"
+        },
+        {
+          "description": "Sacarlo de un contenedor",
+          "code": "docker cp <contenedor>:/tmp/heap.hprof ."
+        }
+      ],
+      "tags": [
+        "java",
+        "heap-dump",
+        "jmap",
+        "memoria",
+        "diagnostico"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ],
+      "notes": "El volcado pausa la JVM y pesa tanto como el heap usado: en producción, hacerlo con espacio en disco y fuera de horas pico. Puede contener datos sensibles (contraseñas, tokens en memoria)."
+    },
+    {
+      "title": "Ver la actividad del recolector de basura en vivo (jstat)",
+      "command": "jstat -gcutil <pid> 1000",
+      "section": "Diagnóstico de la JVM",
+      "topic": "GC",
+      "description": "Imprime cada segundo el porcentaje de ocupación de cada zona del heap y el número y tiempo de GC. Si `O` (old) sube y no baja tras los Full GC, hay fuga.",
+      "examples": [
+        {
+          "description": "Diez muestras y termina",
+          "code": "jstat -gcutil <pid> 1000 10"
+        },
+        {
+          "description": "Causa del último GC",
+          "code": "jstat -gccause <pid> 1000"
+        }
+      ],
+      "tags": [
+        "java",
+        "jstat",
+        "gc",
+        "memoria",
+        "diagnostico"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Registrar los logs del GC en un archivo rotado",
+      "command": "java -Xlog:gc*:file=gc.log:time,uptime,level,tags:filecount=5,filesize=10m -jar app.jar",
+      "section": "Diagnóstico de la JVM",
+      "topic": "GC",
+      "description": "Activa el log unificado (Java 9+) del recolector con marcas de tiempo y rotación: 5 archivos de 10 MB. Es barato y conviene dejarlo siempre en producción.",
+      "examples": [
+        {
+          "description": "Solo las pausas, por consola",
+          "code": "java -Xlog:gc -jar app.jar"
+        },
+        {
+          "description": "Activarlo en caliente en una JVM que ya corre",
+          "code": "jcmd <pid> VM.log output=gc.log what=gc*"
+        }
+      ],
+      "tags": [
+        "java",
+        "gc",
+        "logs",
+        "produccion"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Grabar un perfil de la aplicación con Java Flight Recorder",
+      "command": "jcmd <pid> JFR.start duration=60s filename=/tmp/app.jfr settings=profile",
+      "section": "Diagnóstico de la JVM",
+      "topic": "JFR",
+      "description": "Graba 60 s de CPU, asignación de memoria, locks, E/S y GC con un costo muy bajo (~1 %). El archivo se abre con JDK Mission Control.",
+      "examples": [
+        {
+          "description": "Grabar desde el arranque",
+          "code": "java -XX:StartFlightRecording=duration=120s,filename=app.jfr -jar app.jar"
+        },
+        {
+          "description": "Resumen del archivo por consola",
+          "code": "jfr summary /tmp/app.jfr"
+        },
+        {
+          "description": "Métodos que más CPU usan",
+          "code": "jfr print --events jdk.ExecutionSample /tmp/app.jfr | head -40"
+        }
+      ],
+      "tags": [
+        "java",
+        "jfr",
+        "profiling",
+        "rendimiento",
+        "produccion"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "SRE",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Gestionar certificados del truststore de Java (keytool)",
+      "command": "keytool -importcert -alias ca-interna -file ca.crt -cacerts -storepass changeit -noprompt",
+      "section": "Diagnóstico de la JVM",
+      "topic": "Seguridad",
+      "description": "Agrega una CA al almacén de confianza del JDK para que la app acepte un certificado interno o de un proxy corporativo (`PKIX path building failed`).",
+      "examples": [
+        {
+          "description": "Listar y buscar un alias",
+          "code": "keytool -list -cacerts -storepass changeit | grep -i ca-interna"
+        },
+        {
+          "description": "Ver el certificado que entrega un servidor",
+          "code": "openssl s_client -connect api.ejemplo.cl:443 -showcerts </dev/null"
+        },
+        {
+          "description": "Crear un keystore PKCS12 con un par de claves",
+          "code": "keytool -genkeypair -alias app -keyalg RSA -keysize 3072 -validity 365 -storetype PKCS12 -keystore app.p12"
+        }
+      ],
+      "tags": [
+        "java",
+        "keytool",
+        "tls",
+        "certificados",
+        "seguridad"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "DevOps",
+        "SRE"
+      ],
+      "notes": "`changeit` es la clave por defecto de `cacerts`. Al actualizar el JDK el `cacerts` se reemplaza: en contenedores, agregar la CA en el Dockerfile o usar `-Djavax.net.ssl.trustStore`."
+    },
+    {
+      "title": "Descomprimir un .zip con `jar` cuando no hay `unzip`",
+      "command": "mkdir /tmp/limpio && cd /tmp/limpio && jar xf /tmp/entrega.zip",
+      "section": "Empaquetado",
+      "topic": "Archivos jar/zip",
+      "description": "El `jar` del JDK lee cualquier .zip; sirve en imágenes que traen Java pero no `unzip`.",
+      "examples": [
+        {
+          "description": "Listar sin extraer",
+          "code": "jar tf entrega.zip"
+        },
+        {
+          "description": "Extraer un solo archivo",
+          "code": "jar xf app.jar META-INF/MANIFEST.MF"
+        }
+      ],
+      "tags": [
+        "contenedor",
+        "jar",
+        "jdk",
+        "zip"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "Extrae en el directorio actual (no tiene opción de destino como `unzip -d`), por eso primero `cd`. Útil para comprobar que una entrega compila \"como la vería otro\" antes de subirla."
+    },
+    {
+      "title": "Ejecutar Java con la salida estándar en UTF-8",
+      "command": "java -Dstdout.encoding=UTF-8 -cp out cl.ejemplo.app.Main",
+      "section": "Compilación y ejecución",
+      "topic": "Codificación de la consola en Java",
+      "description": "Ejecuta una clase forzando que `System.out` escriba en UTF-8, para que las tildes y la ñ no salgan como `?` en contenedores o consolas con otra codificación.",
+      "examples": [
+        {
+          "description": "Con un jar",
+          "code": "java -Dstdout.encoding=UTF-8 -jar dist/MiApp.jar"
+        },
+        {
+          "description": "Guardar la evidencia",
+          "code": "java -Dstdout.encoding=UTF-8 -cp out paquete.Main > salida.txt"
+        }
+      ],
+      "tags": [
+        "consola",
+        "docker",
+        "java",
+        "tildes",
+        "utf-8"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`-D` define una propiedad del sistema antes de arrancar la JVM. `stdout.encoding` existe desde Java 19; en versiones anteriores se usaba `-Dfile.encoding=UTF-8`. Solo cambia cómo se escribe la salida: el código fuente se compila con `javac -encoding UTF-8`, que es otra cosa."
+    },
+    {
+      "title": "Compilar Java mostrando todos los avisos salvo algunos",
+      "command": "javac -Xlint:all,-serial,-this-escape -encoding UTF-8 -d out $(find src -name \"*.java\")",
+      "section": "Compilación y ejecución",
+      "topic": "Avisos del compilador",
+      "description": "Compila todas las fuentes de `src` a `out` activando todos los avisos de `javac` excepto los que son inherentes a una plantilla (aquí, los de `JFrame`).",
+      "examples": [
+        {
+          "description": "Todos los avisos",
+          "code": "javac -Xlint:all -d out $(find src -name \"*.java\")"
+        },
+        {
+          "description": "Solo operaciones sin chequear",
+          "code": "javac -Xlint:unchecked -d out Archivo.java"
+        }
+      ],
+      "tags": [
+        "avisos",
+        "javac",
+        "swing",
+        "xlint"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`-Xlint:all` activa todas las categorías y `-categoria` excluye una. `serial` y `this-escape` saltan en cualquier clase que extienda `JFrame`. `-d out` deja los `.class` en `out/` respetando los paquetes; `$( )` sustituye la lista de archivos que devuelve `find`."
+    }
+  ]
+}

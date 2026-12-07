@@ -1,0 +1,515 @@
+{
+  "category": {
+    "slug": "java",
+    "name": "Java",
+    "icon": "coffee",
+    "order": 19,
+    "description": "El JDK desde la terminal: instalar y elegir versión, compilar y ejecutar sin IDE, empaquetar (jar, jlink, jpackage), Maven, Gradle, pruebas con JUnit y diagnóstico de la JVM en producción."
+  },
+  "commands": [
+    {
+      "title": "Crear un proyecto Maven desde un arquetipo",
+      "command": "mvn archetype:generate -DgroupId=cl.ejemplo -DartifactId=mi-app -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false",
+      "section": "Maven",
+      "topic": "Proyecto",
+      "description": "Genera el layout estándar (`src/main/java`, `src/test/java`, `pom.xml`) sin preguntas interactivas, listo para compilar.",
+      "examples": [
+        {
+          "description": "Compilar y probar el proyecto generado",
+          "code": "cd mi-app && mvn -q verify"
+        },
+        {
+          "description": "Agregar el Maven Wrapper (versión fija para todos)",
+          "code": "mvn wrapper:wrapper"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "arquetipo",
+        "proyecto"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Compilar, probar y empaquetar con Maven",
+      "command": "./mvnw clean verify",
+      "section": "Maven",
+      "topic": "Ciclo de vida",
+      "description": "Corre el ciclo de vida hasta `verify`: compila, ejecuta pruebas unitarias e integración y empaqueta. Con el wrapper (`mvnw`) todos usan la misma versión de Maven.",
+      "examples": [
+        {
+          "description": "Empaquetar saltando las pruebas (no compilarlas)",
+          "code": "./mvnw -DskipTests package"
+        },
+        {
+          "description": "Modo batch para CI (sin colores ni barras de descarga)",
+          "code": "./mvnw -B -ntp verify"
+        },
+        {
+          "description": "En Windows",
+          "code": ".\\mvnw.cmd clean verify"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "build",
+        "ci",
+        "mvnw"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`-DskipTests` compila las pruebas pero no las corre; `-Dmaven.test.skip=true` ni las compila (y puede romper módulos que dependen de test-jars)."
+    },
+    {
+      "title": "Ver el árbol de dependencias de Maven",
+      "command": "mvn dependency:tree",
+      "section": "Maven",
+      "topic": "Dependencias",
+      "description": "Muestra todas las dependencias, incluidas las transitivas, y de dónde viene cada una: clave para resolver conflictos de versiones o encontrar quién trae una librería vulnerable.",
+      "examples": [
+        {
+          "description": "Buscar quién trae una librería",
+          "code": "mvn dependency:tree -Dincludes=com.fasterxml.jackson.core"
+        },
+        {
+          "description": "Detectar dependencias declaradas y no usadas",
+          "code": "mvn dependency:analyze"
+        },
+        {
+          "description": "Bajar todo para trabajar offline",
+          "code": "mvn dependency:go-offline"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "dependencias",
+        "transitivas"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ver qué dependencias y plugins de Maven tienen versión nueva",
+      "command": "mvn versions:display-dependency-updates",
+      "section": "Maven",
+      "topic": "Dependencias",
+      "description": "Consulta los repositorios y lista las dependencias con versiones más nuevas, sin cambiar nada del pom.",
+      "examples": [
+        {
+          "description": "Plugins desactualizados",
+          "code": "mvn versions:display-plugin-updates"
+        },
+        {
+          "description": "Subir una propiedad de versión",
+          "code": "mvn versions:update-property -Dproperty=junit.version"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "versiones",
+        "actualizacion"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ver el pom efectivo de Maven",
+      "command": "mvn help:effective-pom -Doutput=efectivo.xml",
+      "section": "Maven",
+      "topic": "Diagnóstico",
+      "description": "Escribe el pom final tras aplicar el padre, los perfiles y las propiedades: muestra qué versión de cada plugin se usa realmente.",
+      "examples": [
+        {
+          "description": "Ver el valor de una propiedad",
+          "code": "mvn help:evaluate -Dexpression=project.version -q -DforceStdout"
+        },
+        {
+          "description": "Perfiles activos",
+          "code": "mvn help:active-profiles"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "pom",
+        "diagnostico"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`help:evaluate ... -q -DforceStdout` es la forma limpia de leer la versión del proyecto en un script de CI."
+    },
+    {
+      "title": "Construir solo un módulo de un proyecto Maven multimódulo",
+      "command": "mvn -pl api -am verify",
+      "section": "Maven",
+      "topic": "Multimódulo",
+      "description": "`-pl` elige el módulo y `-am` (also make) construye también los módulos de los que depende. Ahorra minutos en proyectos grandes.",
+      "examples": [
+        {
+          "description": "Ese módulo y los que dependen de él",
+          "code": "mvn -pl core -amd verify"
+        },
+        {
+          "description": "Retomar desde el módulo que falló",
+          "code": "mvn verify -rf :api"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "multimodulo",
+        "build"
+      ],
+      "level": "avanzado",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Cambiar la versión de un proyecto Maven",
+      "command": "mvn versions:set -DnewVersion=1.3.0 -DgenerateBackupPoms=false",
+      "section": "Maven",
+      "topic": "Versionado",
+      "description": "Actualiza la versión del pom (y de todos los módulos hijos) de una vez, sin editar XML a mano. Útil al cortar una release.",
+      "examples": [
+        {
+          "description": "Leer la versión actual en un script",
+          "code": "mvn help:evaluate -Dexpression=project.version -q -DforceStdout"
+        },
+        {
+          "description": "Volver a SNAPSHOT tras la release",
+          "code": "mvn versions:set -DnewVersion=1.4.0-SNAPSHOT -DgenerateBackupPoms=false"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "versionado",
+        "release"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Crear un proyecto Gradle",
+      "command": "gradle init --type java-application --dsl kotlin --test-framework junit-jupiter",
+      "section": "Gradle",
+      "topic": "Proyecto",
+      "description": "Genera un proyecto Java con el wrapper de Gradle, DSL en Kotlin y JUnit 5 listo para compilar y probar.",
+      "examples": [
+        {
+          "description": "Ejecutar la app generada",
+          "code": "./gradlew run"
+        },
+        {
+          "description": "Fijar la versión del wrapper",
+          "code": "./gradlew wrapper --gradle-version 9.2.0"
+        }
+      ],
+      "tags": [
+        "java",
+        "gradle",
+        "proyecto",
+        "wrapper"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Compilar, probar y empaquetar con Gradle",
+      "command": "./gradlew build",
+      "section": "Gradle",
+      "topic": "Ciclo de vida",
+      "description": "Compila, ejecuta pruebas y chequeos y arma los artefactos en `build/libs`. El wrapper descarga la versión de Gradle fijada en el repo.",
+      "examples": [
+        {
+          "description": "Sin pruebas",
+          "code": "./gradlew build -x test"
+        },
+        {
+          "description": "Para CI: sin daemon y con trazas si falla",
+          "code": "./gradlew build --no-daemon --stacktrace"
+        },
+        {
+          "description": "Ver las tareas disponibles",
+          "code": "./gradlew tasks"
+        }
+      ],
+      "tags": [
+        "java",
+        "gradle",
+        "build",
+        "ci"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ver de dónde viene una dependencia en Gradle",
+      "command": "./gradlew dependencies --configuration runtimeClasspath",
+      "section": "Gradle",
+      "topic": "Dependencias",
+      "description": "Imprime el árbol de dependencias de una configuración; las versiones con `->` fueron cambiadas por la resolución de conflictos.",
+      "examples": [
+        {
+          "description": "Por qué se eligió esa versión de una librería",
+          "code": "./gradlew dependencyInsight --dependency jackson-databind --configuration runtimeClasspath"
+        },
+        {
+          "description": "Refrescar dependencias cacheadas",
+          "code": "./gradlew build --refresh-dependencies"
+        }
+      ],
+      "tags": [
+        "java",
+        "gradle",
+        "dependencias"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Correr una sola clase o método de prueba con Maven",
+      "command": "mvn test -Dtest=CalculadoraTest#sumaNegativos",
+      "section": "Pruebas",
+      "topic": "Maven",
+      "description": "Ejecuta solo la prueba indicada (surefire). Acepta comodines y varias clases separadas por comas.",
+      "examples": [
+        {
+          "description": "Varias clases con comodín",
+          "code": "mvn test -Dtest='Usuario*Test'"
+        },
+        {
+          "description": "Pruebas de integración con failsafe",
+          "code": "mvn verify -Dit.test=RepositorioIT"
+        },
+        {
+          "description": "No fallar si el filtro no encuentra pruebas (multimódulo)",
+          "code": "mvn test -Dtest=CalculadoraTest -Dsurefire.failIfNoSpecifiedTests=false"
+        }
+      ],
+      "tags": [
+        "java",
+        "maven",
+        "surefire",
+        "junit",
+        "pruebas"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Correr una sola prueba con Gradle",
+      "command": "./gradlew test --tests 'cl.ejemplo.CalculadoraTest.sumaNegativos'",
+      "section": "Pruebas",
+      "topic": "Gradle",
+      "description": "Filtra por clase o método. Gradle cachea los resultados: sin cambios no vuelve a correr las pruebas.",
+      "examples": [
+        {
+          "description": "Forzar que se vuelvan a ejecutar",
+          "code": "./gradlew test --rerun"
+        },
+        {
+          "description": "Ver la salida estándar de las pruebas",
+          "code": "./gradlew test --info"
+        }
+      ],
+      "tags": [
+        "java",
+        "gradle",
+        "junit",
+        "pruebas"
+      ],
+      "level": "básico",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Ejecutar pruebas JUnit 5 sin Maven ni Gradle",
+      "command": "java -jar junit-platform-console-standalone.jar execute --class-path out:out-test --scan-class-path",
+      "section": "Pruebas",
+      "topic": "JUnit sin build tool",
+      "description": "El launcher de consola de JUnit descubre y ejecuta todas las pruebas del classpath; sirve para proyectos compilados a mano con `javac`.",
+      "examples": [
+        {
+          "description": "Compilar las pruebas contra el jar de JUnit",
+          "code": "javac -d out-test -cp out:junit-platform-console-standalone.jar $(find test -name '*.java')"
+        },
+        {
+          "description": "Solo una clase",
+          "code": "java -jar junit-platform-console-standalone.jar execute --class-path out:out-test --select-class cl.ejemplo.CalculadoraTest"
+        }
+      ],
+      "tags": [
+        "java",
+        "junit",
+        "pruebas",
+        "javac"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "En Windows el separador del classpath es `;`. Las versiones anteriores a 1.10 no usan el subcomando `execute` (se pasan las opciones directamente)."
+    },
+    {
+      "title": "Medir la cobertura de pruebas con JaCoCo (Maven)",
+      "command": "mvn verify org.jacoco:jacoco-maven-plugin:prepare-agent org.jacoco:jacoco-maven-plugin:report",
+      "section": "Pruebas",
+      "topic": "Cobertura",
+      "description": "Instrumenta las pruebas y deja el informe HTML en `target/site/jacoco/index.html` sin tocar el pom. Para dejarlo fijo y con umbral, se declara el plugin con la meta `check`.",
+      "examples": [
+        {
+          "description": "Abrir el informe",
+          "code": "start target/site/jacoco/index.html"
+        },
+        {
+          "description": "Gradle (con el plugin jacoco aplicado)",
+          "code": "./gradlew test jacocoTestReport"
+        }
+      ],
+      "tags": [
+        "java",
+        "jacoco",
+        "cobertura",
+        "maven",
+        "pruebas"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ]
+    },
+    {
+      "title": "Correr las pruebas JUnit de un proyecto NetBeans Ant sin abrir el IDE",
+      "command": "/opt/netbeans/extide/ant/bin/ant -Duser.properties.file=$HOME/.netbeans/31/build.properties clean jar test",
+      "section": "Pruebas",
+      "topic": "Build y pruebas Java",
+      "description": "Ejecuta el build de un proyecto \"Java with Ant\" de NetBeans con el Ant que trae el IDE, pasándole el `build.properties` del usuario, que es donde NetBeans define las librerías (`libs.junit_4.classpath`, `libs.hamcrest.classpath`...). Así el resultado es el mismo que con F6/Alt+F6.",
+      "examples": [
+        {
+          "description": "Solo compilar y empaquetar (lo de F11)",
+          "code": "ant -Duser.properties.file=$HOME/.netbeans/31/build.properties clean jar"
+        },
+        {
+          "description": "Una sola clase de prueba (lo de Ctrl+F6; sin `javac.includes` falla con «Must set javac.includes»)",
+          "code": "ant -Duser.properties.file=$HOME/.netbeans/31/build.properties -Djavac.includes=model/CursoTest.java -Dtest.includes=model/CursoTest.java test-single"
+        }
+      ],
+      "tags": [
+        "ant",
+        "build",
+        "java",
+        "junit",
+        "netbeans",
+        "pruebas"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "Si las pruebas son JUnit 5 en un proyecto Ant, el resultado es `No tests executed.` con `BUILD SUCCESSFUL`: la tarea `<junit>` de Ant solo corre JUnit 3/4. Correrlo sobre una copia del proyecto para no dejar `build/` y `dist/`."
+    },
+    {
+      "title": "Compilar y probar un proyecto Maven sin instalar Java",
+      "command": "docker run --rm -v \"${PWD}:/proyecto\" -v repositorio_maven:/root/.m2 -w /proyecto maven:3.9.9-eclipse-temurin-21 mvn -B -ntp verify",
+      "section": "Maven",
+      "topic": "Toolchain en contenedor",
+      "description": "Corre `mvn verify` en la imagen oficial de Maven con el JDK 21, montando el proyecto y guardando las dependencias en un volumen nombrado para no descargarlas en cada corrida.",
+      "examples": [
+        {
+          "description": "Como servicio de Compose que espera a la base sana",
+          "code": "docker compose run --rm pruebas"
+        },
+        {
+          "description": "Solo compilar, sin levantar dependencias",
+          "code": "docker compose run --rm --no-deps pruebas mvn -B -ntp -q -DskipTests test-compile"
+        }
+      ],
+      "tags": [
+        "docker",
+        "java",
+        "jdk",
+        "maven",
+        "pruebas",
+        "volumen"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software"
+      ],
+      "notes": "`-B` = modo batch (sin colores ni preguntas), `-ntp` = sin barra de progreso de descargas. El volumen `repositorio_maven` es lo que hace rápida la segunda corrida; un bind mount de `C:\\Users\\...\\.m2` sería lento en Docker Desktop."
+    },
+    {
+      "title": "Comprobar que una clase de pruebas no quedó omitida (surefire)",
+      "command": "grep -q 'skipped=\"0\"' target/surefire-reports/TEST-cl.ejemplo.persistencia.JdbcIntegracionTest.xml || { echo \"::error::la integración quedó omitida\"; exit 1; }",
+      "section": "Pruebas",
+      "topic": "Pruebas que no corren en silencio",
+      "description": "Lee el informe XML de surefire y falla si la clase tuvo pruebas omitidas.",
+      "examples": [
+        {
+          "description": "Ver cuántas pruebas se omitieron en todas las clases",
+          "code": "grep -o 'skipped=\"[0-9]*\"' target/surefire-reports/TEST-*.xml"
+        },
+        {
+          "description": "Correr la integración con la variable que la habilita",
+          "code": "DB_URL=jdbc:mysql://127.0.0.1:3306/app_test mvn -B verify"
+        }
+      ],
+      "tags": [
+        "ci",
+        "integración",
+        "junit",
+        "maven",
+        "skipped",
+        "surefire"
+      ],
+      "level": "intermedio",
+      "roadmap": [
+        "Software",
+        "DevOps"
+      ],
+      "notes": "`@EnabledIfEnvironmentVariable` convierte la falta de configuración en un «skip» que no rompe el build. `::error::` es la sintaxis de GitHub Actions para marcar la línea como error en la interfaz."
+    }
+  ]
+}

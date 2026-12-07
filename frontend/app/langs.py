@@ -1,4 +1,12 @@
-"""Elige el lexer de Pygments para resaltar cada bloque (lógica pura)."""
+"""Elige el lexer de Pygments para resaltar cada bloque (lógica pura).
+
+Decide por categoría, sección y contenido: Dockerfile, PowerShell/batch, Python, Groovy, HCL, SQL,
+JavaScript (mongosh), Nginx/Apache, YAML y, desde la v1.3.0, Java (código fuente), XML (pom.xml) y
+Kotlin (build.gradle.kts) en el entorno Java. Lo demás se resalta como bash.
+
+Refactor: Nicolás Cano Leal
+Fecha: 2026-12-07
+"""
 
 from __future__ import annotations
 
@@ -41,6 +49,14 @@ def guess_language(category: str, section: str, code: str) -> str:
         if re.match(r"^\s*<(VirtualHost|Directory|IfModule|Location)", code):
             return "apacheconf"
         return "bash"
+    if category == "java":
+        if re.match(r"^\s*<", code):
+            return "xml"
+        if re.match(r"^\s*(plugins\s*\{|dependencies\s*\{|tasks\.|java\s*\{)", code):
+            return "kotlin"
+        if _JAVA.match(code):
+            return "java"
+        return "bash"
     if category == "claude" and re.match(r"^\s*(import |from |client\s*=|try:|with client)", code):
         return "python"
     if category in {"kubernetes", "ansible", "docker", "vps"} and re.match(
@@ -54,4 +70,10 @@ _SQL = re.compile(
     r"^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|GRANT|REVOKE|SHOW|EXPLAIN|WITH|SET|BEGIN|VACUUM|ANALYZE|"
     r"COPY|TRUNCATE|CALL|DESCRIBE|USE|FLUSH|CHANGE|START|STOP|RESET|LOAD|PURGE|KILL|REINDEX|CLUSTER|COMMENT)\b",
     re.IGNORECASE,
+)
+
+
+_JAVA = re.compile(
+    r"^\s*(package |import (static )?[a-z]|(public |private |protected )?(final |abstract |sealed )?"
+    r"(class|record|interface|enum) |@(Test|Override|SpringBootApplication)\b|System\.out\.)",
 )
